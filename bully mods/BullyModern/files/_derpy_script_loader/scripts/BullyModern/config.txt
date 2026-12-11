@@ -1,0 +1,68 @@
+# BULLY MODERN - modern quality-of-life overhaul (DSL script collection)
+#
+# Open the phone menu in game:
+#   keyboard   : F7
+#   controller : hold D-pad DOWN for about half a second
+# Inside the menu: UP/DOWN to move, RIGHT (or Enter) to select, LEFT (or Backspace / F7) to go back
+# The menu only opens in free roam (not during missions, minigames, cutscenes or loading).
+#
+# Phone menu: Fast Travel, Weapons, First person (V key), Time, Graphics, Controller, Gameplay.
+# Pause the game, then F7 / hold D-pad Down: Modern Settings (First person, Graphics, Controller, Gameplay).
+#
+# The [DISPLAY] [GRAPHICS] and [CONTROLLER] values below are written by the Bully Modern Launcher
+# (run_launcher.bat). Changes made in the in-game menu are stored in your save until the next time
+# you press Save/Launch in the launcher, which then takes priority again.
+
+[DISPLAY]
+display_mode fullscreen      # fullscreen / windowed / borderless
+
+[GRAPHICS]
+fov 0                        # 0 = game default, otherwise 60-110 (experimental)
+letterbox false              # cinematic black bars
+show_hud true                # compact clock + money readout in the top-right corner
+hud_24h false
+hud_scale 0.9
+hud_x 0.93
+hud_y 0.02
+
+[FIRST PERSON]
+fp_key V                     # keyboard toggle in free roam (also in the phone menu and pause panel)
+fp_fov 85                    # field of view while in first person
+fp_hide_body false           # true = make Jimmy invisible in first person (also hides held weapons)
+
+[CONTROLLER]
+cam_sens 1.0                 # right stick camera sensitivity multiplier (experimental)
+invert_y false               # invert camera Y (experimental)
+deadzone 0                   # left stick deadzone 0 - 0.3 (experimental)
+menu_button 3                # 3 = hold D-pad down, 2 = hold D-pad up
+menu_hold_ms 500
+menu_key F7
+
+[GAMEPLAY]
+health_regen true            # slowly regenerate health when out of combat
+regen_delay 8000             # ms after the last hit before regen starts
+regen_interval 400           # ms per health point
+regen_cap 1.0                # regenerate up to this fraction of max health
+fast_heat_decay true         # trouble meter cools down faster when you stay out of trouble
+heat_decay_amount 5
+heat_decay_interval 3000
+heat_decay_delay 10000
+no_forced_sleep false        # true = Jimmy won't pass out at 2AM
+max_pins 8
+
+[CHEATS]
+super_jump false           # much higher jumps (no fall damage on landing)
+super_jump_ms 550          # jump height: how long gravity stays off after take-off (300 low ... 1200 moon)
+one_hit_ko false           # anyone you hit goes down in one hit
+never_wanted false         # trouble meter stays at zero
+god_mode false             # unlimited health (invulnerable)
+infinite_ammo false        # ranged weapons never run out
+
+[LAUNCHER]
+launcher_rev 0               # bumped by the launcher each time it saves
+
+[DSL SCRIPT COLLECTION CONFIG]
+require_version 7
+pre_init_script window.lua
+init_script window.lua
+main_script main.lua

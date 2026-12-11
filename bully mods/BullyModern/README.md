@@ -1,0 +1,75 @@
+# BullyModern
+
+A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native PlayStation controller support, PlayStation button icons, an in-game settings menu, first person, cheats, vehicles and more.
+
+## Features
+
+**Controller**
+- **DualShock 4 and DualSense work natively**, over USB or Bluetooth, with no DS4Windows or Steam Input needed. All buttons, both sticks, analog triggers and rumble work.
+- **Hot-plug:** connect the controller before or during the game.
+- **PlayStation button icons:** Cross, Circle, Square and Triangle, L1/R1/L2/R2, SHARE/OPTIONS and a PlayStation-style D-pad, in game and in the Settings menus. You can switch back to Xbox icons in the mod menu.
+- **Controller options:**
+  - Camera sensitivity, invert Y and stick deadzone.
+  - Vibration strength.
+  - Light bar colour and brightness.
+  - Swap sticks (left-handed).
+  - Swap Cross/Circle.
+- **Xbox controllers** keep working as before.
+
+**In-game mod menu**
+- **Opening it:** in free roam, hold **D-pad Down** or press **F7**. While the game is paused, the same opens the "Modern Settings" panel.
+- **Navigation:** Up/Down to move, **Cross** to select, **Circle** to go back, Left/Right to change values, L1/R1 to jump a page. Long lists scroll.
+- **Fast Travel:** pin locations and teleport to them.
+- **Weapons:** equip any weapon, refill ammo.
+- **Vehicles:** spawn and drive cars (police SUV, taxi, limo, sedans, trucks, bulldozer, go-kart, mower), drive the nearest vehicle, get out.
+- **Time:** skip time, freeze the clock.
+- **Graphics:** FOV, display mode (fullscreen / windowed / borderless), letterbox, HUD clock.
+- **First person** (toggle with **V**): adjustable FOV, hide body.
+- **Gameplay:** health regen, faster trouble cooldown, no 2 AM pass-out.
+- **Cheats (all off by default):** super jump (adjustable height), 1-hit KO, never wanted, unlimited health, unlimited ammo.
+
+**Graphics (optional)**
+- **Launcher** (`run_launcher.bat`, needs Python 3): resolution, display mode, vsync, FPS limit, AA, shadows and more.
+- **Presets:** a DXVK config (16x anisotropic filtering, low latency) and a ReShade preset (SMAA, sharpening, vibrance).
+
+## Requirements
+
+- Bully: Scholarship Edition, the **Steam** version.
+- **Ultimate ASI Loader** (`dinput8.dll`): https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases
+- **Derpy's Script Loader (DSL) 7 or newer.** This is needed for the in-game menu and everything in it. The controller support and button icons work without it. Get it from the Bully modding community (Bully-Board).
+- Optional:
+  - **DXVK** (x32 `d3d9.dll`): https://github.com/doitsujin/dxvk/releases
+  - **ReShade:** https://reshade.me
+  - **Python 3**, for the launcher.
+
+## Install
+
+1. Install the requirements above. If you haven't run Bully since buying it, start it once.
+2. Close Bully, then double-click **INSTALL.bat**. It finds your game automatically, or asks for the folder.
+3. In Steam, go to **Bully > Properties > Controller** and choose **Disable Steam Input**. The mod handles PlayStation controllers itself.
+4. Play.
+
+The installer builds the PlayStation icons from your own game files and keeps the originals (`*.xbox`). It also switches on Bully's hidden "Enable XInput" controller setting, and backs up that settings file first.
+
+## Uninstall
+
+Double-click **UNINSTALL.bat**. It restores the original textures and controller settings and removes the mod files.
+
+## Troubleshooting
+
+- **The controller does nothing.**
+  - Make sure Steam Input is disabled for Bully.
+  - Make sure DS4Windows, DSX or HidHide isn't hiding the controller.
+  - Then check `xinput_ps.log` in the game folder. It records every step: controller found, game hooked, input read.
+- **Something in the mod menu doesn't work.** Check `_derpy_script_loader\logs\main.log`.
+- **Button icons didn't change.** Your game's texture files differ from the Steam release. The installer says so and leaves them untouched.
+
+## How the controller fix works
+
+Bully reads controllers through XInput. The included `xinput1_3.dll` reads PlayStation pads directly over HID, and makes the game treat them as XInput controllers. It patches Bully's controller check so this works for the Steam exe. It also bypasses overlay hooks (Steam overlay, capture tools) that would otherwise swallow the input. Source code is in `source\xinput_ps`, and it builds with Visual Studio Build Tools using `build.bat`.
+
+The icon art and tools are in `icons\art` and `source\icon_tools`. No original game files are included in this package.
+
+## Credits
+
+Built with Derpy's Script Loader, Ultimate ASI Loader, DXVK and ReShade. Thanks to their authors.
