@@ -72,6 +72,16 @@ if (-not (Test-Path (Join-Path $GameDir "derpy_script_loader.asi"))) {
 Copy-Item (Join-Path $here "files\*") $GameDir -Recurse -Force
 Write-Host "Installed mod files (controller DLL, BullyModern scripts, launcher, DXVK/ReShade presets)."
 
+# 1b. road and path map for waypoint directions (built from YOUR game files)
+Write-Host "Building the waypoint road map (about 10 seconds)..."
+try {
+    $nav = Join-Path $GameDir "_derpy_script_loader\scripts\BullyModern\nav_data.lua"
+    & (Join-Path $here "build_nav.ps1") -Game $GameDir -Out $nav
+    Write-Host "Waypoint road map built."
+} catch {
+    Write-Host "Waypoint road map skipped ($($_.Exception.Message)). Waypoints will point straight at the target instead." -ForegroundColor Yellow
+}
+
 # 2. PlayStation button icons (built from YOUR game files; originals kept as .xbox)
 $icons = @(@{ f = "TXD\HUDElems.nft"; p = "icons\HUDElems.bmpatch" }, @{ f = "Graphics\UISkinFull.dds"; p = "icons\UISkinFull.bmpatch" })
 $iconsOk = $true

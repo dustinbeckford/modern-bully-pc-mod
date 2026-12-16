@@ -45,6 +45,10 @@ DEFAULTS = {
 	never_wanted = cfgBool("never_wanted", false),
 	god_mode = cfgBool("god_mode", false),
 	infinite_ammo = cfgBool("infinite_ammo", false),
+	infinite_sprint = cfgBool("infinite_sprint", false),
+	money_mult = cfgNum("money_mult", 1),         -- money earned is multiplied by this
+	tri_cars = cfgBool("tri_cars", true),         -- Triangle gets in and out of any car
+	car_anim = cfgBool("car_anim", true),         -- play the getting in/out animation (off: straight into the seat)
 	-- graphics
 	fov = cfgNum("fov", 0),             -- 0 = game default
 	letterbox = cfgBool("letterbox", false),
@@ -63,11 +67,30 @@ DEFAULTS = {
 	fp_fov = cfgNum("fp_fov", 85),
 	fp_hide_body = cfgBool("fp_hide_body", false),
 	fp_key = cfgStr("fp_key", "V"),
+	-- waypoints and objectives
+	wp_hud = cfgBool("wp_hud", true),
+	wp_minimap = cfgStr("wp_minimap", "Right"),      -- Right / Left / Off
+	wp_units = cfgStr("wp_units", "Metres"),         -- Metres / Feet
+	wp_objectives = cfgBool("wp_objectives", true),  -- guide to the current mission's marker
+	wp_explain = string.find(cfgStr("wp_explain", "When new"), "^When") and "When new" or cfgStr("wp_explain", "When new"),   -- When new / Always / Off
 }
 LAUNCHER_REV = cfgNum("launcher_rev", 0)
 
 S = {}  -- active settings
 gSave = nil
+
+-- The loader's per-save table. While a save is still being loaded the loader raises an error instead of
+-- returning it (which used to stop the whole mod on existing saves), so a temporary table stands in until then.
+local TEMP_SAVE = {}
+local function saveTable()
+	if type(IsSaveDataReady) == "function" then
+		local okr, ready = pcall(IsSaveDataReady)
+		if okr and not ready then return TEMP_SAVE end
+	end
+	local ok, t = pcall(GetSaveDataTable, "bully_modern")
+	if ok and type(t) == "table" then return t end
+	return TEMP_SAVE
+end
 
 local function applyDefaults()
 	for k, v in pairs(DEFAULTS) do
@@ -101,6 +124,16 @@ end
 local function try(f, ...)
 	if type(f) ~= "function" then return false end
 	return pcall(f, unpack(arg))
+end
+-- one part failing must not take the rest of the mod down with it; each error is logged once
+local gGuardErr = {}
+local function guard(what, f, ...)
+	local ok, err = pcall(f, unpack(arg))
+	if not ok and gGuardErr[what] ~= err then
+		gGuardErr[what] = err
+		PrintError("BullyModern " .. what .. ": " .. tostring(err))
+	end
+	return ok
 end
 local function clamp(v, lo, hi)
 	if v < lo then return lo elseif v > hi then return hi end
@@ -530,7 +563,165 @@ local function updateNeverWanted(now)
 	end
 end
 
+-- money earned is multiplied: every rise in money the menu did not make itself gets topped up
+local MONEY = {last = nil, skip = 0}
+function giveMoney(cents)
+	MONEY.skip = GetTimer() + 600
+	try(PlayerAddMoney, cents, false)
+end
+local function updateMoney(now)
+	local ok, m = try(PlayerGetMoney)
+	-- not checked for a while (loading, a save being loaded): start over rather than multiply the jump
+	if not ok or type(m) ~= "number" or now - (MONEY.t or 0) > 1000 then MONEY.last = nil end
+	MONEY.t = now
+	if not ok or type(m) ~= "number" then return end
+	local mult = S.money_mult or 1
+	if mult > 1 and MONEY.last and now > MONEY.skip and m > MONEY.last and m - MONEY.last <= 500000 then
+		local extra = (m - MONEY.last) * (mult - 1)
+		try(PlayerAddMoney, extra, false)
+		m = m + extra
+	end
+	MONEY.last = m
+end
+
+-- The game only lets Jimmy ride bikes and the like. When it does nothing about a Triangle press near a car,
+-- he takes it: the driver is thrown out first. Pressed inside a car, he gets out.
+local TRI = {failIn = 0, failOut = 0}
+local function yes(f, ...)
+	local ok, v = try(f, unpack(arg))
+	return ok and v and v ~= 0
+end
+local function waitFor(ms, done)
+	local t = GetTimer()
+	while GetTimer() - t < ms do
+		Wait(0)
+		if done and done() then return true end
+	end
+	return false
+end
+local function nearestCar(reach)
+	local isCar = {}
+	for _, c in ipairs(CARS) do isCar[c[2]] = true end
+	local x, y, z = PlayerGetPosXYZ()
+	local ok, list = try(VehicleFindInAreaXYZ, x, y, z, reach + 1, false)
+	local best, bestD
+	if ok and type(list) == "table" then
+		for _, v in pairs(list) do
+			local okm, model = try(VehicleGetModelId, v)
+			local okp, vx, vy = try(VehicleGetPosXYZ, v)
+			if okm and isCar[model] and okp and vx then
+				local d = (vx - x) * (vx - x) + (vy - y) * (vy - y)
+				if d < reach * reach and (not bestD or d < bestD) then best, bestD = v, d end
+			end
+		end
+	end
+	return best
+end
+local function driverOf(veh)
+	local ok, x, y, z = try(VehicleGetPosXYZ, veh)
+	if not ok or not x then return nil end
+	local peds = {PedFindInAreaXYZ(x, y, z, 6)}
+	table.remove(peds, 1)
+	for _, p in ipairs(peds) do
+		if p ~= gPlayer and yes(PedIsValid, p) and yes(PedIsInVehicle, p, veh) then return p end
+	end
+end
+-- the game's own getting in/out is tried first; if Jimmy does not react he is simply put there
+local function getIn(veh)
+	local function inside() return yes(PedIsInVehicle, gPlayer, veh) end
+	if S.car_anim and TRI.failIn < 2 then
+		try(PedEnterVehicle, gPlayer, veh)
+		if waitFor(3500, inside) then TRI.failIn = 0 return true end
+		TRI.failIn = TRI.failIn + 1
+		try(PedClearObjectives, gPlayer)
+	end
+	try(PedWarpIntoCar, gPlayer, veh)
+	return waitFor(300, inside)
+end
+local function getOut()
+	local function outside() return not yes(PlayerIsInAnyVehicle) end
+	if S.car_anim and TRI.failOut < 2 then
+		try(PedExitVehicle, gPlayer)
+		if waitFor(2500, outside) then TRI.failOut = 0 return end
+		TRI.failOut = TRI.failOut + 1
+		try(PedClearObjectives, gPlayer)
+	end
+	try(PedWarpOutOfCar, gPlayer)
+end
+local function takeCar(veh)
+	local driver = driverOf(veh)
+	try(VehicleStop, veh)
+	if driver then
+		try(VehicleEnableEngine, veh, false)
+		waitFor(250)
+		try(PedExitVehicle, driver)
+		if not waitFor(3000, function() return not yes(PedIsInVehicle, driver, veh) end) then
+			try(PedWarpOutOfCar, driver)
+			waitFor(200)
+		end
+		local ok, model = try(VehicleGetModelId, veh)
+		if ok and model == 295 then try(PedAttackPlayer, driver, 3) else try(PedFlee, driver, gPlayer) end
+		if not S.never_wanted then
+			local okp, p = try(PlayerGetPunishmentPoints)
+			if okp and type(p) == "number" and p < 300 then try(PlayerSetPunishmentPoints, math.min(300, p + 100)) end
+		end
+	end
+	if not yes(VehicleIsValid, veh) then return end
+	if not getIn(veh) then notify("Couldn't get in") end
+	try(VehicleEnableEngine, veh, true)
+end
+-- someone standing right in front of Jimmy: then Triangle is meant for them (grabbing)
+local function grabbing()
+	local ok, p = try(PedGetTargetPed, gPlayer)
+	if not ok or type(p) ~= "number" or p < 0 or p == gPlayer or not yes(PedIsValid, p) or yes(PedIsInAnyVehicle, p) then return false end
+	local okp, px, py = try(PedGetPosXYZ, p)
+	if not okp or not px then return false end
+	local x, y = PlayerGetPosXYZ()
+	return (px - x) * (px - x) + (py - y) * (py - y) < 3
+end
+local function carThread()
+	local f, veh = TRI.action, TRI.target
+	f(veh)
+	TRI.busyT = nil
+end
+local function updateTriangle(now)
+	if not S.tri_cars or gMenuOpen then TRI.at = nil return end
+	if TRI.busyT and now - TRI.busyT < 12000 and now >= TRI.busyT then return end -- still getting in or out
+	TRI.busyT = nil
+	if IsButtonPressed(9, 0) then
+		if not TRI.held then
+			TRI.held, TRI.at, TRI.inVeh, TRI.veh = true, now, yes(PlayerIsInAnyVehicle), nil
+			if not TRI.inVeh and not grabbing() then TRI.veh = nearestCar(5) end
+		end
+	else
+		TRI.held = false
+	end
+	if not TRI.at or now - TRI.at < 400 then return end
+	TRI.at = nil
+	if not inFreeRoam() then return end
+	local inVeh = yes(PlayerIsInAnyVehicle)
+	if TRI.inVeh and inVeh then
+		TRI.action, TRI.target = getOut, nil
+	elseif not TRI.inVeh and not inVeh and TRI.veh and yes(VehicleIsValid, TRI.veh) then
+		TRI.action, TRI.target = takeCar, TRI.veh
+	else
+		return
+	end
+	TRI.busyT = now
+	CreateThread(carThread) -- it waits for animations, which this function must not do
+end
+
+local function updateSprint(now)
+	if S.infinite_sprint and now - (CHEAT.sprintT or 0) > 3000 then
+		CHEAT.sprintT = now
+		try(PedSetInfiniteSprint, gPlayer, true)
+	end
+end
+
 function updateCheats(now)
+	updateMoney(now)
+	updateTriangle(now)
+	updateSprint(now)
 	updateSuperJump(now)
 	updateOneHitKO(now)
 	updateNeverWanted(now)
@@ -595,10 +786,10 @@ end
 function driveNearest()
 	if not carsAllowed() then return end
 	local x, y, z = PlayerGetPosXYZ()
-	local list = {VehicleFindInAreaXYZ(x, y, z, 15)}
-	table.remove(list, 1)
+	local okl, list = try(VehicleFindInAreaXYZ, x, y, z, 15, false) -- returns a table, or nil when there are none
+	if not okl or type(list) ~= "table" then list = {} end
 	local best, bestD
-	for _, v in ipairs(list) do
+	for _, v in pairs(list) do
 		local okp, vx, vy = try(VehicleGetPosXYZ, v)
 		if okp and vx then
 			local d = (vx - x) * (vx - x) + (vy - y) * (vy - y)
@@ -650,7 +841,9 @@ local function travelTo(pin)
 		return
 	end
 	closeMenu()
-	if pin.area == AreaGetVisible() then
+	local px, py = PlayerGetPosXYZ()
+	local far = math.abs(pin.x - px) + math.abs(pin.y - py) > 80 -- far spots must be loaded first
+	if pin.area == AreaGetVisible() and not far then
 		CameraFade(400, 0)
 		Wait(450)
 		PlayerSetPosXYZ(pin.x, pin.y, pin.z)
@@ -660,6 +853,15 @@ local function travelTo(pin)
 	end
 	notify("Arrived: " .. pin.name)
 end
+
+-- ============================================================ shared with waypoint.lua / unlocks.lua
+BM = {try = try, text = text, notify = notify, clamp = clamp, inMission = function()
+	local ok, m = try(MissionActive)
+	return ok and m
+end}
+LoadScript("guide_data.lua")
+LoadScript("waypoint.lua")
+LoadScript("unlocks.lua")
 
 -- ============================================================ menu
 gMenuOpen = false
@@ -726,6 +928,8 @@ end
 
 PAGES.main = {title = "PHONE", items = function()
 	return {
+		{label = "Map  >", run = function() WP.openMap() end},
+		link("Waypoint", "waypoint"),
 		link("Fast Travel", "travel"),
 		link("Weapons", "weapons"),
 		{label = "First person", value = function() return onOff(S.first_person) end,
@@ -734,6 +938,7 @@ PAGES.main = {title = "PHONE", items = function()
 		link("Graphics", "graphics"),
 		link("Controller", "controller"),
 		link("Vehicles", "vehicles"),
+		link("Unlocks and money", "unlocks"),
 		link("Gameplay", "gameplay"),
 		{label = "Close", run = function() closeMenu() end},
 	}
@@ -743,6 +948,8 @@ PAGES.pause = {title = "MODERN SETTINGS", items = function()
 	return {
 		{label = "First person", value = function() return onOff(S.first_person) end,
 			run = function() setFirstPerson(not S.first_person) end},
+		link("Objective", "objective"),
+		link("Waypoint", "waypoint"),
 		link("Graphics", "graphics"),
 		link("Controller", "controller"),
 		link("Gameplay", "gameplay"),
@@ -751,7 +958,12 @@ PAGES.pause = {title = "MODERN SETTINGS", items = function()
 end}
 
 PAGES.travel = {title = "FAST TRAVEL", items = function()
-	local items = {{label = "+ Pin current location", run = function() addPin() end}}
+	local items = {}
+	if WP.user and WP.user.area == 0 then
+		table.insert(items, {label = "To my waypoint: " .. WP.user.name, run = function() if WP.user then travelTo(WP.user) end end})
+	end
+	for i, g in ipairs(LANDMARKS) do table.insert(items, link(g.title, "travel" .. i)) end
+	table.insert(items, {label = "+ Pin current location", run = function() addPin() end})
 	for i, p in ipairs(pins()) do
 		local pin = p
 		table.insert(items, {label = pin.name, run = function() travelTo(pin) end})
@@ -764,6 +976,104 @@ PAGES.travel = {title = "FAST TRAVEL", items = function()
 	end
 	return items
 end}
+
+PAGES.waypoint = {title = "WAYPOINT", items = function()
+	local items = {}
+	if WP.user then
+		table.insert(items, {label = "Clear: " .. WP.user.name, run = function() WP.clear() end})
+	else
+		table.insert(items, info("No waypoint set"))
+	end
+	if gMenuMode == "phone" then
+		table.insert(items, {label = "Pick on the map  >", run = function() WP.openMap() end})
+	end
+	table.insert(items, link("Available missions", "wpmissions"))
+	for i, g in ipairs(LANDMARKS) do table.insert(items, link(g.title, "waypoint" .. i)) end
+	if table.getn(pins()) > 0 then table.insert(items, link("My pins", "wppins")) end
+	table.insert(items, link("Guidance options", "wpoptions"))
+	return items
+end}
+-- one page per district, for travelling and for waypoints
+for i, g in ipairs(LANDMARKS) do
+	local group = g
+	PAGES["travel" .. i] = {title = string.upper(group.title), items = function()
+		local items = {}
+		for _, l in ipairs(group.list) do
+			local mark = l
+			table.insert(items, {label = mark[1], run = function()
+				travelTo({name = mark[1], x = mark[2], y = mark[3], z = mark[4], area = 0})
+			end})
+		end
+		return items
+	end}
+	PAGES["waypoint" .. i] = {title = string.upper(group.title), items = function()
+		local items = {}
+		for _, l in ipairs(group.list) do
+			local mark = l
+			table.insert(items, {label = mark[1], run = function()
+				WP.set(mark[1], mark[2], mark[3], mark[4], 0)
+				closeMenu()
+			end})
+		end
+		return items
+	end}
+end
+PAGES.wppins = {title = "MY PINS", items = function()
+	local items = {}
+	for _, p in ipairs(pins()) do
+		local pin = p
+		table.insert(items, {label = pin.name, run = function()
+			WP.set(pin.name, pin.x, pin.y, pin.z, pin.area)
+			closeMenu()
+		end})
+	end
+	return items
+end}
+PAGES.wpmissions = {title = "AVAILABLE MISSIONS", items = function()
+	local items = {}
+	for _, m in ipairs(WP.missions()) do
+		local mission = m
+		table.insert(items, {label = mission[1], run = function()
+			WP.set(mission[1], mission[3], mission[4], mission[5], mission[2])
+			closeMenu()
+		end})
+	end
+	if table.getn(items) == 0 then table.insert(items, info("None right now")) end
+	return items
+end}
+PAGES.wpoptions = {title = "GUIDANCE OPTIONS", items = function()
+	return {
+		toggleItem("Compass & directions", "wp_hud"),
+		cycleItem("GPS minimap", "wp_minimap", {"Right", "Left", "Off"}, function(v) return v end),
+		toggleItem("Guide to objectives", "wp_objectives"),
+		cycleItem("Explain objectives", "wp_explain", {"When new", "Always", "Off"}, function(v) return v end),
+		cycleItem("Distances", "wp_units", {"Metres", "Feet"}, function(v) return v end),
+	}
+end}
+PAGES.objective = {title = "OBJECTIVE", items = function()
+	local items = {}
+	local title, obj, tip = WP.objective()
+	if title then table.insert(items, info("Mission: " .. title)) end
+	if obj then
+		for _, l in ipairs(WP.wrap(obj, 40)) do table.insert(items, {label = l}) end
+		for _, l in ipairs(WP.wrap(tip or "Follow the marker on your map.", 40)) do table.insert(items, info(l)) end
+	elseif title then
+		table.insert(items, info("No instruction at the moment"))
+	else
+		table.insert(items, info("No mission is running"))
+		table.insert(items, link("Find a mission", "wpmissions"))
+	end
+	if WP.user and WP.mission then
+		table.insert(items, {label = "Guide me to the objective", run = function()
+			WP.clear(true)
+			storeSetting("wp_objectives", true)
+			notify("Guiding to the objective")
+		end})
+	end
+	table.insert(items, cycleItem("Show on screen", "wp_explain", {"When new", "Always", "Off"}, function(v) return v end))
+	return items
+end}
+PAGES.map = {title = "MAP", custom = WP.mapPage, items = function() return {} end}
 
 PAGES.time = {title = "TIME", items = function()
 	return {
@@ -851,11 +1161,12 @@ function writePadFile()
 	for _, l in ipairs(LIGHTS) do
 		if l[1] == S.pad_light then r, g, b = l[2], l[3], l[4] end
 	end
-	local path = "pad_settings.ini"
-	local okp, full = try(GetScriptFilePath, "pad_settings.ini")
-	if okp and type(full) == "string" then path = full end
-	local okf, f = try(OpenFile, path, "w")
-	if not okf or not f then return false end
+	-- OpenFile already works inside this script's own folder
+	local okf, f = pcall(OpenFile, "pad_settings.ini", "wb")
+	if not okf or not f then
+		PrintWarning("BullyModern couldn't save controller settings: " .. tostring(f))
+		return false
+	end
 	WriteFile(f, string.format("[pad]\nvibration=%d\nlight_r=%d\nlight_g=%d\nlight_b=%d\nbrightness=%d\nswap_sticks=%d\nswap_cross_circle=%d\nicons=%s\n",
 		S.pad_vibration, r, g, b, S.pad_brightness, S.pad_swap_sticks and 1 or 0, S.pad_swap_confirm and 1 or 0,
 		S.button_icons == "Xbox" and "xbox" or "ps"))
@@ -901,6 +1212,73 @@ PAGES.controller = {title = "CONTROLLER", items = function()
 	}
 end}
 
+-- ============================================================ specific unlocks
+-- moves are stored as hidden "missions": the hobo's are listed in Config/cht_move.txt, the gym teacher's in cht_wrst.txt
+local HOBO_MOVES = {}
+for i = 1, 17 do if i < 10 then HOBO_MOVES[i] = "1_06_0" .. i else HOBO_MOVES[i] = "1_06_" .. i end end
+local GYM_MOVES = {"C_Wrestling_1", "C_Wrestling_2", "C_Wrestling_3", "C_Wrestling_4", "C_Wrestling_5"}
+local function isDone(m) local ok, d = try(IsMissionCompleated, m) return ok and d end
+local function learned(list) for _, m in ipairs(list) do if not isDone(m) then return false end end return true end
+local function freeToUnlock()
+	if MissionActive() then notify("Not during missions") return false end
+	return true
+end
+local function learnItem(label, list)
+	return {label = label, value = function() if learned(list) then return "Learned" end return "Locked" end, run = function()
+		if not freeToUnlock() then return end
+		for _, m in ipairs(list) do if not isDone(m) then try(MissionForceCompleted, m) end end
+		if learned(list) then notify("Learned: " .. label) else notify("Couldn't unlock " .. label) end
+	end}
+end
+local function itemGive(label, id)
+	return {label = label, value = function() local ok, has = try(PlayerHasWeapon, id) if ok and has then return "Owned" end return "" end,
+		run = function()
+			if not freeToUnlock() then return end
+			local ok, has = try(PlayerHasWeapon, id)
+			if not (ok and has) then try(GiveWeaponToPlayer, id, false) end
+			ok, has = try(PlayerHasWeapon, id)
+			if ok and has then notify("Got the " .. label) else notify("Couldn't give the " .. label) end
+		end}
+end
+local function hatGive(label, name)
+	return {label = label, value = function() local ok, has = try(ClothingPlayerOwns, name, 0) if ok and has then return "Owned" end return "" end,
+		run = function()
+			if not freeToUnlock() then return end
+			try(ClothingGivePlayer, name, 0, false)
+			local ok, has = try(ClothingPlayerOwns, name, 0)
+			if ok and has then notify(label .. " is in your wardrobe") else notify("Couldn't give " .. label) end
+		end}
+end
+local function outfitGive(label, name)
+	return {label = label, run = function()
+		if not freeToUnlock() then return end
+		try(ClothingGivePlayerOutfit, name, true, false)
+		notify(label .. " is in your wardrobe")
+	end}
+end
+
+PAGES.unlocks = {title = "UNLOCKS AND MONEY", items = function()
+	return {
+		cycleItem("Money multiplier", "money_mult", {1, 2, 3, 5, 10}, function(v) return "x" .. v end),
+		{label = "Give $100", run = function() giveMoney(10000) notify("+ $100") end},
+		{label = "Give $1000", run = function() giveMoney(100000) notify("+ $1000") end},
+		learnItem("Hobo fighting moves", HOBO_MOVES),
+		learnItem("Gym wrestling moves", GYM_MOVES),
+		itemGive("Rubber band ball", 325),
+		itemGive("Skateboard", 437),
+		hatGive("Pumpkin head", "SP_Pumpkin_head"),
+		hatGive("Edna mask", "SP_EdnaMask"),
+		outfitGive("Gnome outfit", "Gnome"),
+		outfitGive("Grotto Master outfit", "Grotto Master"),
+		{label = "Colour camera", run = function() try(HUDPhotographySetColourUpgrade, true) notify("Camera takes colour photos") end},
+		toggleItem("Infinite sprint", "infinite_sprint", function() try(PedSetInfiniteSprint, gPlayer, S.infinite_sprint) end),
+		{label = "Unlock everything", value = function()
+			if UNLOCK.busy then return "Working..." end
+			return onOff(UNLOCK.isOn())
+		end, adjust = true, run = function() UNLOCK.toggle() end},
+	}
+end}
+
 PAGES.gameplay = {title = "GAMEPLAY", items = function()
 	return {
 		toggleItem("Health regen", "health_regen"),
@@ -923,6 +1301,8 @@ end}
 PAGES.vehicles = {title = "VEHICLES", items = function()
 	local items = {
 		{label = "Drive nearest vehicle", run = function() driveNearest() closeMenu() end},
+		toggleItem("Triangle takes any car", "tri_cars"),
+		toggleItem("Get-in animation", "car_anim"),
 		{label = "Get out", run = function()
 			if PlayerIsInAnyVehicle() then try(PedWarpOutOfCar, gPlayer) else notify("Not in a vehicle") end
 		end},
@@ -1019,6 +1399,7 @@ local function repeating(btn, key)
 	end
 	return false
 end
+BM.push, BM.back, BM.pressed, BM.usingPad = push, back, pressed, usingPad
 -- game button ids (XInput layout): 0 left 1 right 2 up 3 down 4 back/share 5 start/options
 -- 6 square 7 cross 8 circle 9 triangle 10 L2 11 L1 12 R2 13 R1 14 L3 15 R3
 local BTN_LEFT, BTN_RIGHT, BTN_UP, BTN_DOWN, BTN_CROSS, BTN_CIRCLE, BTN_L1, BTN_R1 = 0, 1, 2, 3, 7, 8, 11, 13
@@ -1035,6 +1416,10 @@ local function updateMenu()
 	end
 	local top = gStack[table.getn(gStack)]
 	local pg = page(top.name)
+	if pg.custom then -- a full-screen page that handles its own input (the map)
+		pg.custom()
+		return
+	end
 	local items = pg.items()
 	local n = table.getn(items)
 	gCursor = clamp(gCursor, 1, math.max(n, 1))
@@ -1119,13 +1504,19 @@ local function pauseFrame()
 end
 
 -- ============================================================ main
+WP.hook() -- before any mission starts, so its objectives and markers are seen
 function main()
 	while not SystemIsReady() do
 		Wait(0)
 	end
-	gSave = GetSaveDataTable("bully_modern")
+	gSave = saveTable()
 	loadSettings()
 	pcall(writePadFile)
+	local okn, errn = pcall(NavInit)
+	if not okn then PrintError("BullyModern map data: " .. tostring(errn)) end
+	guard("loading the waypoint", WP.loadSave)
+	guard("loading the unlocks", UNLOCK.loadSave)
+	CreateThread(NavThread)
 	local lastSaveTable = gSave
 	applyLetterbox()
 	local holdStart = nil
@@ -1145,10 +1536,12 @@ function main()
 		local now = GetTimer()
 
 		-- a different save was loaded: re-read its settings
-		local current = GetSaveDataTable("bully_modern")
+		local current = saveTable()
 		if current ~= lastSaveTable then
 			gSave, lastSaveTable = current, current
 			loadSettings()
+			guard("loading the waypoint", WP.loadSave)
+			guard("loading the unlocks", UNLOCK.loadSave)
 			pcall(writePadFile)
 			applyLetterbox()
 		end
@@ -1173,11 +1566,17 @@ function main()
 			setFirstPerson(not S.first_person)
 		end
 		if SystemIsReady() and not AreaIsLoading() then
-			updateSystems(now)
+			guard("systems", updateSystems, now)
 			local okc, errc = pcall(updateCheats, now)
 			if not okc then PrintError("BullyModern cheats: " .. tostring(errc)) end
-			updateFov()
-			updateSticks()
+			guard("field of view", updateFov)
+			guard("sticks", updateSticks)
+			local okw, errw = pcall(WP.update, now)
+			if okw then okw, errw = pcall(WP.draw, now) end
+			if not okw and errw ~= gWpError then
+				gWpError = errw
+				PrintError("BullyModern waypoint: " .. tostring(errw))
+			end
 		end
 		local okfp, errfp = pcall(fpUpdate)
 		if not okfp then
@@ -1185,8 +1584,8 @@ function main()
 			storeSetting("first_person", false)
 			fpStop()
 		end
-		drawHud()
-		drawToast()
+		guard("HUD", drawHud)
+		guard("messages", drawToast)
 		Wait(0)
 	end
 end

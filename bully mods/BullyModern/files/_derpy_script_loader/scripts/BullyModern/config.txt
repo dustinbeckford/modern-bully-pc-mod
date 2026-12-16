@@ -6,8 +6,8 @@
 # Inside the menu: UP/DOWN to move, RIGHT (or Enter) to select, LEFT (or Backspace / F7) to go back
 # The menu only opens in free roam (not during missions, minigames, cutscenes or loading).
 #
-# Phone menu: Fast Travel, Weapons, First person (V key), Time, Graphics, Controller, Gameplay.
-# Pause the game, then F7 / hold D-pad Down: Modern Settings (First person, Graphics, Controller, Gameplay).
+# Phone menu: Map, Waypoint, Fast Travel (landmarks by district), Weapons, First person (V key), Time, Graphics, Controller, Gameplay.
+# Pause the game, then F7 / hold D-pad Down: Modern Settings (Objective, Waypoint, First person, Graphics, Controller, Gameplay).
 #
 # The [DISPLAY] [GRAPHICS] and [CONTROLLER] values below are written by the Bully Modern Launcher
 # (run_launcher.bat). Changes made in the in-game menu are stored in your save until the next time
@@ -49,6 +49,13 @@ heat_decay_interval 3000
 heat_decay_delay 10000
 no_forced_sleep false        # true = Jimmy won't pass out at 2AM
 max_pins 8
+
+[WAYPOINT]
+wp_hud true                  # compass, turn-by-turn directions and distance at the top of the screen
+wp_minimap Right             # street map outdoors: Right / Left / Off
+wp_units Metres              # Metres / Feet
+wp_objectives true           # guide you to the current mission's marker automatically
+wp_explain When new          # plain-language explanation of objectives: When new / Always / Off
 
 [CHEATS]
 super_jump false           # much higher jumps (no fall damage on landing)
