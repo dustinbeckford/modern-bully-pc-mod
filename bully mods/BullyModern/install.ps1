@@ -82,6 +82,15 @@ try {
     Write-Host "Waypoint road map skipped ($($_.Exception.Message)). Waypoints will point straight at the target instead." -ForegroundColor Yellow
 }
 
+# 1c. the town map behind the minimap and the map page (built from YOUR game files)
+Write-Host "Building the map picture..."
+try {
+    & (Join-Path $here "build_map.ps1") -Game $GameDir -Out (Join-Path $GameDir "_derpy_script_loader\scripts\BullyModern\town_map.png")
+    Write-Host "Map picture built."
+} catch {
+    Write-Host "Map picture skipped ($($_.Exception.Message)). The map shows the roads only." -ForegroundColor Yellow
+}
+
 # 2. PlayStation button icons (built from YOUR game files; originals kept as .xbox)
 $icons = @(@{ f = "TXD\HUDElems.nft"; p = "icons\HUDElems.bmpatch" }, @{ f = "Graphics\UISkinFull.dds"; p = "icons\UISkinFull.bmpatch" })
 $iconsOk = $true
@@ -116,3 +125,4 @@ Write-Host ""
 Write-Host "Done! Two last things:" -ForegroundColor Green
 Write-Host " - Steam > Bully > Properties > Controller: set 'Disable Steam Input' (the mod handles PS4/PS5 pads itself)."
 Write-Host " - Optional: run_launcher.bat in the game folder for graphics settings (needs Python 3)."
+Write-Host " - Optional: add_downloads.ps1 adds the HD textures and console audio mods from your own downloads (see README.md)."

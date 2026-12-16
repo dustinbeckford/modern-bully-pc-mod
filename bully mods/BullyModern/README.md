@@ -18,17 +18,22 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 
 **In-game mod menu**
 - **Opening it:** in free roam, hold **D-pad Down** or press **F7**. While the game is paused, the same opens the "Modern Settings" panel.
+- **In the main menu too:** on the title screen, press **F7** or hold **D-pad Down** to change graphics, controller, gameplay and cheat settings before you load a game.
 - **Navigation:** Up/Down to move, **Cross** to select, **Circle** to go back, Left/Right to change values, L1/R1 to jump a page. Long lists scroll.
 - **Map and waypoints:**
   - Full map with roads and named landmarks. Put a waypoint anywhere, or choose a landmark, a mission start or one of your pins.
   - The route follows real roads and paths, with a compass, turn-by-turn directions and distance.
-  - A street map is always on screen outdoors and shows your route when you have a waypoint.
+  - A round minimap with the **real Bullworth map** is always on screen outdoors. It turns with the camera and shows your route and waypoint. The full map page uses the same picture.
   - Each part can be turned off, and distances can be in metres or feet.
 - **Objectives explained:** when a mission gives you an objective, the mod explains what to do in plain language and guides you to its marker. Pause and open **Objective** to read it again.
 - **Fast Travel:** 46 landmarks grouped by district, your waypoint, and locations you pin yourself.
 - **Weapons:** equip any weapon, refill ammo.
 - **Vehicles:** spawn and drive cars (police SUV, taxi, limo, sedans, trucks, bulldozer, go-kart, mower), drive the nearest vehicle, get out.
-- **Take any car with Triangle:** press Triangle next to a car, parked or in traffic, and Jimmy takes it. A driver is pulled out first; most run away, the police fight back, and you get some trouble for it. Press Triangle again to get out. It is off during missions, and you can switch it off.
+- **Take any car with Triangle:** press Triangle next to a car, parked or in traffic, and Jimmy takes it.
+  - He walks to the door, pulls the driver out, holds them and pushes them away. Most drivers run; some fight back, the police always do. You get some trouble for it.
+  - Press Triangle again to get out, beside the door.
+  - **It works both ways:** someone who is fighting you can drag Jimmy out of a car that stands still. Drive off to avoid it, or turn off "People can drag you out".
+  - It is off during missions, and you can switch it off.
 - **Specific unlocks:** hobo fighting moves, gym wrestling moves, rubber band ball, skateboard, costumes and more, one at a time. The moves cannot be locked again.
 - **Money:** give yourself money, or multiply what you earn (x2 to x10).
 - **Time:** skip time, freeze the clock.
@@ -62,7 +67,23 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 3. In Steam, go to **Bully > Properties > Controller** and choose **Disable Steam Input**. The mod handles PlayStation controllers itself.
 4. Play.
 
-The installer builds the PlayStation icons and the waypoint road map from your own game files, and keeps the originals (`*.xbox`). It also switches on Bully's hidden "Enable XInput" controller setting, and backs up that settings file first.
+The installer builds the PlayStation icons the waypoint road map and the map picture from your own game files, and keeps the originals (`*.xbox`). It also switches on Bully's hidden "Enable XInput" controller setting, and backs up that settings file first.
+
+## Optional: HD textures and console audio
+
+`add_downloads.ps1` adds two big mods by other people, if they are in your Downloads folder. Get them from their own mod pages; nothing of them is included here.
+
+- **BullyAudioPatch** (about 4.5 GB installed): console-quality music, speech and sound effects, plus audio bug fixes.
+- **BULLY ULTIMATE EDITION PACK**: HD menus, HUD, loading screens, class and poster textures, HD radar, 1080p intro films.
+
+```
+powershell -ExecutionPolicy Bypass -File add_downloads.ps1
+```
+
+- No game file is overwritten: everything goes into `update\` and `modloader\`. Run it again with `-Remove` to undo it.
+- The Ultimate pack contains a whole copy of the game, older fixes included, and its `World.img` has three damaged names. The script takes only the textures and films that are really improved, and leaves the rest.
+- The HD world textures also need **Bully Modloader** (`modloader_bully.asi`).
+- The **4K Upscaled Cutscenes** films are not supported. In testing, the game stopped on the legal text screen with them.
 
 ## Uninstall
 
@@ -71,6 +92,8 @@ Double-click **UNINSTALL.bat**. It restores the original textures and controller
 ## Troubleshooting
 
 - **Nothing in free roam on an existing save (no clock, no map).** Update the mod: older versions stopped if a save was still loading, this one waits for it.
+- **The picture is dark.** Look at Options > Display > Brightness in the pause menu. It is stored in the save, and a save converted from another version can come with 0.
+- **"Load failed! There is insufficient space".** The game shows this now and then although there is room. Choose to retry.
 - **The controller does nothing.**
   - Make sure Steam Input is disabled for Bully.
   - Make sure DS4Windows, DSX or HidHide isn't hiding the controller.

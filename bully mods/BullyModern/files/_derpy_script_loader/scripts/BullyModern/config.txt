@@ -7,6 +7,7 @@
 # The menu only opens in free roam (not during missions, minigames, cutscenes or loading).
 #
 # Phone menu: Map, Waypoint, Fast Travel (landmarks by district), Weapons, First person (V key), Time, Graphics, Controller, Gameplay.
+# On the title screen: F7 / hold D-pad Down opens the same settings before a save is loaded.
 # Pause the game, then F7 / hold D-pad Down: Modern Settings (Objective, Waypoint, First person, Graphics, Controller, Gameplay).
 #
 # The [DISPLAY] [GRAPHICS] and [CONTROLLER] values below are written by the Bully Modern Launcher
@@ -57,6 +58,11 @@ wp_units Metres              # Metres / Feet
 wp_objectives true           # guide you to the current mission's marker automatically
 wp_explain When new          # plain-language explanation of objectives: When new / Always / Off
 
+[VEHICLES]
+tri_cars true                # Triangle gets in and out of any car, and pulls the driver out
+car_drag true                # people who are after you can pull you out of a car that stands still
+car_anim true                # play the getting in/out animation
+
 [CHEATS]
 super_jump false           # much higher jumps (no fall damage on landing)
 super_jump_ms 550          # jump height: how long gravity stays off after take-off (300 low ... 1200 moon)
@@ -72,4 +78,5 @@ launcher_rev 0               # bumped by the launcher each time it saves
 require_version 7
 pre_init_script window.lua
 init_script window.lua
+init_script title.lua
 main_script main.lua
