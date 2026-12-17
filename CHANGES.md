@@ -1,3 +1,11 @@
+## 2.1 (not released yet)
+
+- **Fighting styles:** Brawler from the start, plus Boxer, Greaser, Bully, Jock, Dropout, Gary and Jimmy's original moves. Tap Square for a combo, hold it for a heavy move. Change the style in the menu or at the closet.
+- **Cars:** Jimmy brakes and switches the engine off before getting out. "Drive nearest vehicle" gets the driver out first. New: car power (x1 to x3) and unstick car.
+- **Give all weapons:** all 14 weapons that can be stored, with ammo.
+- **Simpler minimap** that comes up when there is somewhere to go.
+- **Fixed:** PlayStation button icons.
+
 ## 2.0
 
 Unzip, close Bully and run `INSTALL.bat`.

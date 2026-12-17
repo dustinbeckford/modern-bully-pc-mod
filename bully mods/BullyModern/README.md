@@ -22,13 +22,18 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 - **Navigation:** Up/Down to move, **Cross** to select, **Circle** to go back, Left/Right to change values, L1/R1 to jump a page. Long lists scroll.
 - **Map and waypoints:**
   - Full map with roads and named landmarks. Put a waypoint anywhere, or choose a landmark, a mission start or one of your pins.
-  - The route follows real roads and paths, with a compass, turn-by-turn directions and distance.
-  - A round minimap with the **real Bullworth map** is always on screen outdoors. It turns with the camera and shows your route and waypoint. The full map page uses the same picture.
+  - The route follows real roads and paths, with turn-by-turn directions and distance.
+  - A small street map at the bottom left, drawn from the **real Bullworth map** in dark colours. It comes up when there is somewhere to go (or always, if you like), turns with you and shows your route, with the next turn written under it. The full map page uses the same picture.
   - Each part can be turned off, and distances can be in metres or feet.
 - **Objectives explained:** when a mission gives you an objective, the mod explains what to do in plain language and guides you to its marker. Pause and open **Objective** to read it again.
 - **Fast Travel:** 46 landmarks grouped by district, your waypoint, and locations you pin yourself.
-- **Weapons:** equip any weapon, refill ammo.
-- **Vehicles:** spawn and drive cars (police SUV, taxi, limo, sedans, trucks, bulldozer, go-kart, mower), drive the nearest vehicle, get out.
+- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, or his original moves. All are made of the game's own fighters' moves.
+  - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack (except as the Boxer).
+  - Change the style in the menu. At the closet in the dorm, the menu opens right on that page.
+  - It works in missions too (can be turned off), but not in lessons that wait for Jimmy's own moves.
+  - The optional **Brawling Style** mod uses the same button. Use one or the other.
+- **Weapons:** equip any weapon, refill ammo, or get all 14 weapons that can be stored at once.
+- **Vehicles:** spawn and drive cars (police SUV, taxi, limo, sedans, trucks, bulldozer, go-kart, mower), drive the nearest vehicle (its driver gets out first), get out, car power (x1 to x3), unstick car. Jimmy brakes and switches the engine off before he gets out.
 - **Take any car with Triangle:** press Triangle next to a car, parked or in traffic, and Jimmy takes it.
   - He walks to the door, pulls the driver out, holds them and pushes them away. Most drivers run; some fight back, the police always do. You get some trouble for it.
   - Press Triangle again to get out, beside the door.

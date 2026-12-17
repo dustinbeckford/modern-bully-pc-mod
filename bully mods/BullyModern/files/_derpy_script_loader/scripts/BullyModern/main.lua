@@ -50,6 +50,10 @@ DEFAULTS = {
 	tri_cars = cfgBool("tri_cars", true),         -- Triangle gets in and out of any car
 	car_drag = cfgBool("car_drag", true),         -- people who are after you can pull you out of a car that stands still
 	car_anim = cfgBool("car_anim", true),         -- play the getting in/out animation (off: straight into the seat)
+	car_power = cfgNum("car_power", 1),           -- faster acceleration for the car Jimmy drives
+	-- fighting (fight.lua)
+	fight_style = cfgStr("fight_style", "Brawler"),
+	fight_missions = cfgBool("fight_missions", true),
 	-- graphics
 	fov = cfgNum("fov", 0),             -- 0 = game default
 	letterbox = cfgBool("letterbox", false),
@@ -70,7 +74,7 @@ DEFAULTS = {
 	fp_key = cfgStr("fp_key", "V"),
 	-- waypoints and objectives
 	wp_hud = cfgBool("wp_hud", true),
-	wp_minimap = cfgStr("wp_minimap", "Right"),      -- Right / Left / Off
+	wp_minimap = cfgStr("wp_minimap", "Auto"),       -- Auto (with somewhere to go) / Always / Off
 	wp_units = cfgStr("wp_units", "Metres"),         -- Metres / Feet
 	wp_objectives = cfgBool("wp_objectives", true),  -- guide to the current mission's marker
 	wp_explain = string.find(cfgStr("wp_explain", "When new"), "^When") and "When new" or cfgStr("wp_explain", "When new"),   -- When new / Always / Off
@@ -126,6 +130,8 @@ local function loadSettings()
 		end
 		if gSave and gSave ~= TEMP_SAVE then pcall(SaveTable, "title_changes.dat", {}) end
 	end
+	-- "Right" and "Left" are from before the map had its fixed place
+	if S.wp_minimap ~= "Off" and S.wp_minimap ~= "Always" then S.wp_minimap = "Auto" end
 	gMirror = true
 end
 -- for the title screen: what is switched on at the moment
@@ -408,6 +414,23 @@ local function giveWeapon(w)
 	if ok then notify("Equipped: " .. w[1]) else notify("Couldn't give " .. w[1]) end
 end
 
+-- everything Jimmy can store. Bats, sticks and the like can only be held: the game drops them for the next weapon
+local KEEP = {{303, 50}, {306, 50}, {305, 30}, {396, 30}, {307, 20}, {301, 20}, {349, 10}, {309, 20},
+	{394, 10}, {312, 30}, {321, 1}, {328, 1}, {325, 1}, {437, 1}}
+local function allWeapons()
+	if MissionActive() then notify("Not during missions") return end
+	local have, all = 0, table.getn(KEEP)
+	for _, w in ipairs(KEEP) do
+		local ok, has = try(PlayerHasWeapon, w[1])
+		if not (ok and has) then try(GiveWeaponToPlayer, w[1], false) end
+		if w[2] > 1 then try(GiveAmmoToPlayer, w[1], w[2], false) end
+		ok, has = try(PlayerHasWeapon, w[1])
+		if ok and has then have = have + 1 end
+	end
+	if have == all then notify("All " .. all .. " storable weapons added, ammo filled")
+	else notify("Got " .. have .. " of " .. all .. " storable weapons") end
+end
+
 -- ============================================================ gameplay systems
 local gLastHit, gLastRegen, gLastHeat, gLastHp = 0, 0, 0, nil
 
@@ -623,7 +646,7 @@ local function waitFor(ms, done)
 	end
 	return false
 end
-local function nearestCar(reach)
+local function nearestCar(reach, any) -- any: bikes as well, but not what he sits on
 	local isCar = {}
 	for _, c in ipairs(CARS) do isCar[c[2]] = true end
 	local x, y, z = PlayerGetPosXYZ()
@@ -633,7 +656,7 @@ local function nearestCar(reach)
 		for _, v in pairs(list) do
 			local okm, model = try(VehicleGetModelId, v)
 			local okp, vx, vy = try(VehicleGetPosXYZ, v)
-			if okm and isCar[model] and okp and vx then
+			if okm and okp and vx and ((any and not yes(PlayerIsInVehicle, v)) or (not any and isCar[model])) then
 				local d = (vx - x) * (vx - x) + (vy - y) * (vy - y)
 				if d < reach * reach and (not bestD or d < bestD) then best, bestD = v, d end
 			end
@@ -808,9 +831,34 @@ local function driving()
 	veh = nearestCar(5)
 	if veh and yes(PedIsInVehicle, gPlayer, veh) then return veh end
 end
+local function isCar(veh)
+	local ok, model = try(VehicleGetModelId, veh)
+	return ok and carModels()[model]
+end
+-- brakes first: stepping out at speed left the car rolling on without anybody in it
+local function brake(veh)
+	try(VehicleStop, veh)
+	local x, y, t = nil, nil, 0
+	waitFor(2000, function()
+		if GetTimer() - t < 150 then return false end
+		t = GetTimer()
+		local ok, nx, ny = try(VehicleGetPosXYZ, veh)
+		if not ok or not nx then return true end
+		local still = x and math.abs(nx - x) + math.abs(ny - y) < 0.15
+		x, y = nx, ny
+		return still
+	end)
+end
 local function leaveCar()
 	local veh = driving()
+	local car = veh and isCar(veh)
+	if car then brake(veh) end
+	if veh and not yes(VehicleIsValid, veh) then veh, car = nil, nil end
 	getOut(veh)
+	if car and yes(VehicleIsValid, veh) and not yes(PlayerIsInAnyVehicle) then
+		if TRI.powered == veh then try(VehicleSetAccelerationMult, veh, 1) TRI.powered = nil end
+		try(VehicleEnableEngine, veh, false)
+	end
 end
 -- somebody who is after Jimmy comes to the door and pulls him out; driving off in time prevents it
 local function draggedOut(who, veh)
@@ -916,6 +964,29 @@ end
 
 function BM_GetOut() CreateThread(leaveCar) end
 
+-- faster acceleration for the car Jimmy drives; goes back to normal when he leaves it
+local function updateCarPower(now)
+	if now < (TRI.powerT or 0) then return end
+	TRI.powerT = now + 1000
+	local veh
+	if (S.car_power > 1 or TRI.powered) and yes(PlayerIsInAnyVehicle) and not yes(MissionActive) then
+		veh = driving()
+		if veh and not isCar(veh) then veh = nil end
+	end
+	if TRI.powered and (TRI.powered ~= veh or S.car_power == 1) then
+		if yes(VehicleIsValid, TRI.powered) then try(VehicleSetAccelerationMult, TRI.powered, 1) end
+		TRI.powered = nil
+	end
+	if veh and S.car_power > 1 then try(VehicleSetAccelerationMult, veh, S.car_power) TRI.powered = veh end
+end
+local function unstick()
+	local veh = yes(PlayerIsInAnyVehicle) and driving()
+	if not veh or not isCar(veh) then notify("Get in a car first") return end
+	if not inFreeRoam() then notify("Not right now") return end
+	local ok, x, y, z = try(VehicleGetPosXYZ, veh)
+	if ok and x and try(VehicleSetPosXYZ, veh, x, y, z + 1.5) then notify("Car lifted") end
+end
+
 local function updateSprint(now)
 	if S.infinite_sprint and now - (CHEAT.sprintT or 0) > 3000 then
 		CHEAT.sprintT = now
@@ -926,6 +997,7 @@ end
 function updateCheats(now)
 	updateMoney(now)
 	updateTriangle(now)
+	updateCarPower(now)
 	updateSprint(now)
 	updateSuperJump(now)
 	updateOneHitKO(now)
@@ -988,26 +1060,28 @@ function spawnCar(car)
 	end)
 end
 
+-- the nearest vehicle, whoever is in it
+local function takeNearest()
+	local best = TRI.target
+	local driver = driverOf(best)
+	if driver then -- never put Jimmy into an occupied seat
+		if not isCar(best) then notify("Somebody is riding it") return end
+		try(VehicleStop, best)
+		warpOut(driver, best, PedGetHeading(driver), -0.4)
+		try(PedFlee, driver, gPlayer)
+		Wait(100)
+	end
+	if not yes(VehicleIsValid, best) then return end
+	try(VehicleEnableEngine, best, true)
+	if driveCar(best) then notify("Hijacked!") else notify("Can't drive that one") end
+end
 function driveNearest()
 	if not carsAllowed() then return end
-	local x, y, z = PlayerGetPosXYZ()
-	local okl, list = try(VehicleFindInAreaXYZ, x, y, z, 15, false) -- returns a table, or nil when there are none
-	if not okl or type(list) ~= "table" then list = {} end
-	local best, bestD
-	for _, v in pairs(list) do
-		local okp, vx, vy = try(VehicleGetPosXYZ, v)
-		if okp and vx then
-			local d = (vx - x) * (vx - x) + (vy - y) * (vy - y)
-			if not bestD or d < bestD then best, bestD = v, d end
-		end
-	end
-	if not best then
-		notify("No vehicle nearby")
-		return
-	end
-	CreateThread(function()
-		if driveCar(best) then notify("Hijacked!") else notify("Can't drive that one") end
-	end)
+	if TRI.busyT then return end -- still getting in or out
+	local best = nearestCar(15, true)
+	if not best then notify("No vehicle nearby") return end
+	TRI.action, TRI.target, TRI.busyT = takeNearest, best, GetTimer()
+	CreateThread(carThread)
 end
 
 -- ============================================================ fast travel pins
@@ -1063,10 +1137,11 @@ end
 BM = {try = try, text = text, notify = notify, clamp = clamp, inMission = function()
 	local ok, m = try(MissionActive)
 	return ok and m
-end}
+end, yes = yes, within = within, onGround = onGround, normal = normal, GRAB = GRAB}
 LoadScript("guide_data.lua")
 LoadScript("waypoint.lua")
 LoadScript("unlocks.lua")
+LoadScript("fight.lua")
 
 -- ============================================================ menu
 gMenuOpen = false
@@ -1108,6 +1183,7 @@ local function openMenu(mode)
 	gScroll = 0
 	if gMenuMode == "phone" then
 		gStack = {{name = "main"}}
+		if FIGHT.closet then push("fight") end -- at the closet: straight to the fighting styles
 		PlayerSetControl(0)
 	else
 		gStack = {{name = "pause"}}
@@ -1137,6 +1213,7 @@ PAGES.main = {title = "PHONE", items = function()
 		link("Waypoint", "waypoint"),
 		link("Fast Travel", "travel"),
 		link("Weapons", "weapons"),
+		link("Fighting style", "fight"),
 		{label = "First person", value = function() return onOff(S.first_person) end,
 			run = function() setFirstPerson(not S.first_person) end},
 		link("Time", "time"),
@@ -1157,6 +1234,7 @@ PAGES.pause = {title = "MODERN SETTINGS", items = function()
 		link("Waypoint", "waypoint"),
 		link("Graphics", "graphics"),
 		link("Controller", "controller"),
+		link("Fighting style", "fight"),
 		link("Gameplay", "gameplay"),
 		{label = "Back to pause menu", run = function() closeMenu() end},
 	}
@@ -1248,8 +1326,8 @@ PAGES.wpmissions = {title = "AVAILABLE MISSIONS", items = function()
 end}
 PAGES.wpoptions = {title = "GUIDANCE OPTIONS", items = function()
 	return {
-		toggleItem("Compass & directions", "wp_hud"),
-		cycleItem("GPS minimap", "wp_minimap", {"Right", "Left", "Off"}, function(v) return v end),
+		toggleItem("Directions", "wp_hud"),
+		cycleItem("GPS minimap", "wp_minimap", {"Auto", "Always", "Off"}, function(v) return v end),
 		toggleItem("Guide to objectives", "wp_objectives"),
 		cycleItem("Explain objectives", "wp_explain", {"When new", "Always", "Off"}, function(v) return v end),
 		cycleItem("Distances", "wp_units", {"Metres", "Feet"}, function(v) return v end),
@@ -1306,6 +1384,7 @@ PAGES.weapons = {title = "WEAPONS", items = function()
 			local w = PedGetWeapon(gPlayer)
 			if w and w > 0 then try(PedSetWeapon, gPlayer, w, 99) notify("Refilled") else notify("No weapon equipped") end
 		end},
+		{label = "Give all weapons", run = function() allWeapons() end},
 		{label = "Unequip (fists)", run = function() try(PedSetWeapon, gPlayer, -1, 0) notify("Fists") end},
 	}
 	for _, w in ipairs(WEAPONS) do
@@ -1503,12 +1582,26 @@ PAGES.gameplay = {title = "GAMEPLAY", items = function()
 	}
 end}
 
+PAGES.fight = {title = "FIGHTING STYLE", items = function()
+	local items = {}
+	for _, n in ipairs(FIGHT.names()) do
+		local name = n
+		table.insert(items, {label = name, value = function() if S.fight_style == name then return "ON" end return "-" end,
+			run = function() storeSetting("fight_style", name) notify("Style: " .. name) end})
+	end
+	table.insert(items, toggleItem("In missions too", "fight_missions"))
+	table.insert(items, info("Tap attack: combo   Hold: heavy move"))
+	return items
+end}
+
 PAGES.vehicles = {title = "VEHICLES", items = function()
 	local items = {
 		{label = "Drive nearest vehicle", run = function() driveNearest() closeMenu() end},
 		toggleItem("Triangle takes any car", "tri_cars"),
 		toggleItem("Get-in animation", "car_anim"),
 		toggleItem("People can drag you out", "car_drag"),
+		cycleItem("Car power", "car_power", {1, 1.5, 2, 3}, function(v) return "x" .. v end, function() TRI.powerT = 0 end),
+		{label = "Unstick car", run = function() unstick() end},
 		{label = "Get out", run = function()
 			if PlayerIsInAnyVehicle() then BM_GetOut() else notify("Not in a vehicle") end
 		end},
@@ -1777,6 +1870,7 @@ function main()
 			guard("systems", updateSystems, now)
 			local okc, errc = pcall(updateCheats, now)
 			if not okc then PrintError("BullyModern cheats: " .. tostring(errc)) end
+			guard("fighting styles", FIGHT.update, now)
 			guard("field of view", updateFov)
 			guard("sticks", updateSticks)
 			local okw, errw = pcall(WP.update, now)

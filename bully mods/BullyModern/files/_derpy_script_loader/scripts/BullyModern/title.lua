@@ -15,6 +15,7 @@ local values, changes = {}, {}
 local function readFiles()
 	values, changes = load("last_settings.dat"), load("title_changes.dat")
 	for k, v in pairs(changes) do values[k] = v end
+	if values.wp_minimap == "Right" or values.wp_minimap == "Left" then values.wp_minimap = "Auto" end -- older versions
 end
 
 local function pct(v) return string.format("%d%%", v * 100 + 0.5) end
@@ -29,7 +30,7 @@ local PAGES = {
 		{"Modern HUD", "show_hud", true},
 		{"24-hour clock", "hud_24h", false},
 		{"HUD size", "hud_scale", 0.9, {0.7, 0.8, 0.9, 1.0, 1.2, 1.4}, pct},
-		{"GPS minimap", "wp_minimap", "Right", {"Right", "Left", "Off"}, plain},
+		{"GPS minimap", "wp_minimap", "Auto", {"Auto", "Always", "Off"}, plain},
 	}},
 	{"Controller", {
 		{"Camera sensitivity", "cam_sens", 1.0, {0.5, 0.75, 1.0, 1.25, 1.5, 2.0}, function(v) return string.format("%.2fx", v) end},
@@ -45,7 +46,10 @@ local PAGES = {
 	{"Gameplay", {
 		{"Triangle takes any car", "tri_cars", true},
 		{"People can drag you out", "car_drag", true},
-		{"Compass & directions", "wp_hud", true},
+		{"Car power", "car_power", 1, {1, 1.5, 2, 3}, function(v) return "x" .. v end},
+		{"Fighting style", "fight_style", "Brawler", {"Brawler", "Boxer (Derby)", "Greaser (Johnny)", "Bully (Russell)", "Jock", "Dropout", "Gary", "Jimmy (original)"}, plain},
+		{"Fighting style in missions", "fight_missions", true},
+		{"Directions", "wp_hud", true},
 		{"Guide to objectives", "wp_objectives", true},
 		{"Distances", "wp_units", "Metres", {"Metres", "Feet"}, plain},
 		{"Health regen", "health_regen", true},

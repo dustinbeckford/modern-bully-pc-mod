@@ -11,9 +11,8 @@ WP = {
 	route = nil,       -- list of {x, y, z}
 	idx = 1,           -- current route segment
 	blip = nil,        -- radar blip handle for the player's own waypoint
-	speed = 0, lastT = 0,
 	objs = {}, blips = {}, seq = 0, own = false,
-	dots = {}, near = {}, nearT = 0,
+	dots = {},
 	map = {x = 270, y = -70, scale = 420},
 }
 
@@ -577,17 +576,8 @@ function WP.update(now)
 	watchMission(now)
 	updateBlip()
 	local px, py, pz = PlayerGetPosXYZ()
-	local dt = now - WP.lastT
-	if dt >= 250 then
-		if WP.lx and dt < 2000 then
-			local v = sqrt((px - WP.lx) * (px - WP.lx) + (py - WP.ly) * (py - WP.ly)) * 1000 / dt
-			if v < 60 then WP.speed = WP.speed * 0.85 + v * 0.15 end
-		end
-		WP.lx, WP.ly, WP.lastT = px, py, now
-	end
-
 	local t = currentTarget()
-	WP.target, WP.line1, WP.line2, WP.bearing = t, nil, nil, nil
+	WP.target, WP.line1, WP.far = t, nil, nil
 	if not t then
 		WP.route, WP.goal = nil, nil
 		return
@@ -600,7 +590,6 @@ function WP.update(now)
 		if not gx then
 			WP.route, WP.goal = nil, nil
 			if area ~= 0 then WP.line1 = "Leave this building" else WP.line1 = "Go to " .. t.name end
-			WP.line2 = t.name
 			return
 		end
 	end
@@ -628,13 +617,9 @@ function WP.update(now)
 		local off
 		left, off = followRoute(px, py)
 		if off > 28 and now - (WP.wantT or 0) > 2500 then WP.want, WP.wantT = true, now end
-		local ax, ay = ahead(math.min(14, left))
-		if left < 4 then ax, ay = gx, gy end
-		WP.bearing = wrapAngle(headingTo(ax - px, ay - py) - h)
 		step = nextTurn(left, h)
 	else
-		WP.bearing = wrapAngle(headingTo(dx, dy) - h)
-		local b = WP.bearing
+		local b = wrapAngle(headingTo(dx, dy) - h)
 		step = "Straight ahead"
 		if abs(b) > 2.3 then step = "Behind you" elseif b > 0.5 then step = "To your left" elseif b < -0.5 then step = "To your right" end
 	end
@@ -645,14 +630,7 @@ function WP.update(now)
 		if gz > pz then step = "Go up" else step = "Go down" end
 	end
 	WP.line1 = step
-	local pace = WP.speed
-	if pace < 1.5 then pace = driving and 11 or 5 end
-	local secs = floor(left / pace)
-	local eta = secs .. " sec"
-	if secs >= 60 then eta = floor(secs / 60) .. " min " .. math.mod(secs, 60) .. " sec" end
-	local name = t.name
-	if via and via ~= "the exit" and via ~= name then name = name .. " (" .. via .. ")" end
-	WP.line2 = name .. "   " .. fmtDist(left) .. "   " .. eta
+	WP.far = fmtDist(left)
 end
 
 -- the only part allowed to Wait()
@@ -722,32 +700,6 @@ local function dot(x, y, size, asp, r, g, b, a)
 	DrawRectangle(x - size / asp / 2, y - size / 2, size / asp, size, r, g, b, a)
 end
 
--- compass strip with the waypoint on it, then the instruction, then name / distance / time
-local function drawCompass()
-	local cx, y, w = 0.5, 0.03, 0.30
-	DrawRectangle(cx - w / 2, y, w, 0.026, 10, 12, 18, 130)
-	local h = PedGetHeading(gPlayer)
-	local span = 1.4 -- radians shown to each side
-	local marks = {{"N", 0}, {"W", pi / 2}, {"S", pi}, {"E", -pi / 2}}
-	for _, m in ipairs(marks) do
-		local rel = wrapAngle(m[2] - h)
-		if abs(rel) < span then text(m[1], cx - rel / span * w / 2, y + 0.002, 0.7, 235, 235, 235, 230) end
-	end
-	for i = 0, 23 do
-		local rel = wrapAngle(i * pi / 12 - h)
-		if abs(rel) < span and math.mod(i, 6) ~= 0 then
-			DrawRectangle(cx - rel / span * w / 2 - 0.0005, y + 0.010, 0.001, 0.007, 220, 220, 220, 130)
-		end
-	end
-	if WP.bearing then
-		local rel = clamp(WP.bearing, -span, span)
-		DrawRectangle(cx - rel / span * w / 2 - 0.004, y - 0.006, 0.008, 0.036, 255, 200, 40, 255)
-	end
-	DrawRectangle(cx - 0.0008, y - 0.003, 0.0016, 0.032, 255, 255, 255, 220)
-	if WP.line1 then text(WP.line1, cx, y + 0.036, 1.0, 255, 255, 255, 240) end
-	if WP.line2 then text(WP.line2, cx, y + 0.074, 0.7, 255, 215, 110, 230) end
-end
-
 -- draws the route as evenly spaced dots; put(x, y) maps world to screen and returns nil when off the map
 local function drawRouteDots(put, spacing, size, asp, fromX, fromY, cr, cg, cb)
 	if not WP.route then return end
@@ -771,14 +723,18 @@ local function drawRouteDots(put, spacing, size, asp, fromX, fromY, cr, cg, cb)
 end
 
 -- the game's own town map (town_map.png, built by the installer from Stream/World.img): x -160..800, y -800..640
+local LAND, ROUTE = {38, 46, 44}, {255, 92, 168} -- the map's background (same as in build_map.ps1), the route
 local ART = {x0 = -160, x1 = 800, y0 = -800, y1 = 640}
 local function art()
 	if ART.map == nil then
 		ART.map = false -- without the pictures the maps are drawn from the road network instead
-		local ok1, disc = try(CreateTexture, "map_disc.png")
-		local ok2, ring = try(CreateTexture, "map_ring.png")
-		local ok3, map = try(CreateTexture, "town_map.png")
-		if ok1 and ok2 and ok3 and disc and ring and map then ART.disc, ART.ring, ART.map = disc, ring, map end
+		local all = true
+		for _, name in ipairs({"panel", "frame", "line", "pin", "arrow"}) do
+			local ok, t = try(CreateTexture, "map_" .. name .. ".png")
+			if ok and t then ART[name] = t else all = false end
+		end
+		local ok, map = try(CreateTexture, "town_map.png")
+		if all and ok and map then ART.map = map end
 	end
 	return ART.map
 end
@@ -791,49 +747,94 @@ local function artPiece(x0, y0, x1, y1)
 	SetTextureBounds(ART.map, (x0 - ART.x0) / w, (ART.y1 - y1) / h, (x1 - ART.x0) / w, (ART.y1 - y0) / h)
 	return x0, y0, x1, y1
 end
--- a round, turned piece of the map: 32 strips, all turned by the same angle, with a ring over their ends
-local STRIPS = 32
-local function drawArtDisc(px, py, h, range, cx, cy, half, asp)
-	local sh, ch, k = sin(h), cos(h), half / range
-	DrawTexture2(ART.disc, cx, cy, 2 * half / asp, 2 * half, 0, 16, 105, 16, 255)
-	for i = 0, STRIPS - 1 do
-		local a = -1 + 2 * i / STRIPS
-		local m = a + 1 / STRIPS
-		local o = abs(m) + 1 / STRIPS -- the corners end on the circle; the ring covers the steps
-		local w = sqrt(math.max(0, 1 - o * o)) * range
-		local x0, y0, x1, y1 = artPiece(px - w, py + a * range, px + w, py + (a + 2 / STRIPS) * range)
-		if x0 then
-			local dx, dy = (x0 + x1) / 2 - px, (y0 + y1) / 2 - py
-			DrawTexture2(ART.map, cx + (dx * ch + dy * sh) * k / asp, cy - (dy * ch - dx * sh) * k,
-				(x1 - x0) * k / asp, (y1 - y0) * k, h * 180 / pi, 255, 255, 255, 255)
+-- the map panel at the bottom left: half width, half height and corner radius (1 = the screen's height);
+-- Jimmy stands a little below its middle, so more of the way ahead can be seen
+local PW, PH, PR, PDOWN = 0.150, 0.100, 0.018, 0.034
+local OUTX, OUTY = {}, {}          -- the panel's outline, seen from Jimmy
+for c = 0, 3 do
+	local sx, sy = (c == 0 or c == 3) and 1 or -1, c < 2 and 1 or -1
+	for i = 0, 5 do
+		local a = c * pi / 2 + i * pi / 10
+		table.insert(OUTX, sx * (PW - PR) + cos(a) * PR)
+		table.insert(OUTY, sy * (PH - PR) + sin(a) * PR + PDOWN)
+	end
+end
+local OUTN = table.getn(OUTX)
+local STRIPS = 80
+local WX, WY, LX, RX = {}, {}, {}, {}   -- kept between frames
+-- the town map can only be cut along its own axes, so a turned panel is filled with thin strips that all end on
+-- its outline; the frame covers their steps
+local function drawPanel(px, py, sh, ch, deg, k, cx, cy, asp)
+	local lo, hi = 1e9, -1e9
+	for i = 1, OUTN do
+		local ox, oy = OUTX[i] / k, OUTY[i] / k
+		local y = ox * sh + oy * ch
+		WX[i], WY[i] = ox * ch - oy * sh, y
+		if y < lo then lo = y end
+		if y > hi then hi = y end
+	end
+	lo, hi = lo + 0.01, hi - 0.01
+	local step = (hi - lo) / STRIPS
+	for j = 0, STRIPS do LX[j], RX[j] = 1e9, -1e9 end
+	for i = 1, OUTN do
+		local n = i < OUTN and i + 1 or 1
+		local x0, y0, x1, y1 = WX[i], WY[i], WX[n], WY[n]
+		if y0 > y1 then x0, y0, x1, y1 = x1, y1, x0, y0 end
+		if y1 - y0 > 1e-6 then
+			local m = (x1 - x0) / (y1 - y0)
+			for j = math.max(0, math.ceil((y0 - lo) / step)), math.min(STRIPS, floor((y1 - lo) / step)) do
+				local x = x0 + (lo + j * step - y0) * m
+				if x < LX[j] then LX[j] = x end
+				if x > RX[j] then RX[j] = x end
+			end
+		end
+	end
+	for j = 0, STRIPS - 1 do
+		local a, b = math.max(LX[j], LX[j + 1]), math.min(RX[j], RX[j + 1])
+		if a < b then
+			local x0, y0, x1, y1 = artPiece(px + a, py + lo + j * step, px + b, py + lo + (j + 1) * step)
+			if x0 then
+				local dx, dy = (x0 + x1) / 2 - px, (y0 + y1) / 2 - py
+				DrawTexture2(ART.map, cx + (dx * ch + dy * sh) * k / asp, cy - (dy * ch - dx * sh) * k,
+					(x1 - x0) * k / asp, (y1 - y0) * k * 1.06, deg, 255, 255, 255, 255)
+			end
 		end
 	end
 end
 
--- small heading-up map beside the HUD, with the route drawn on it
-local function drawMinimap(now)
-	local px, py = PlayerGetPosXYZ()
-	local range, half = 85, 0.115
-	local round = art()
-	if PlayerIsInAnyVehicle() then range = 130 end
-	if now - WP.nearT > 300 then -- only the dots around the player are drawn; pick them a few times a second
-		WP.nearT = now
-		WP.near = {}
-		local lim = range * 1.35
-		for _, d in ipairs(WP.dots) do
-			if abs(d[1] - px) < lim and abs(d[2] - py) < lim then table.insert(WP.near, d) end
-		end
+-- a piece of the route, cut off at the panel's edge; offsets from Jimmy, up is positive
+local EDGE = 0.009
+local function drawStretch(x0, y0, x1, y1, cx, cy, asp, size, r, g, b)
+	local dx, dy, t0, t1 = x1 - x0, y1 - y0, 0, 1
+	local function cut(p, q)
+		if abs(p) < 1e-9 then return q >= 0 end
+		local t = q / p
+		if p < 0 then if t > t0 then t0 = t end elseif t < t1 then t1 = t end
+		return t0 < t1
 	end
-	local asp = aspect()
-	local cx, cy = 0.975 - half / asp, 0.42
-	if S.wp_minimap == "Left" then cx = 0.025 + half / asp end
+	if not (cut(-dx, x0 + PW - EDGE) and cut(dx, PW - EDGE - x0)
+		and cut(-dy, y0 - PDOWN + PH - EDGE) and cut(dy, PH - EDGE + PDOWN - y0)) then return end
+	x0, y0, x1, y1 = x0 + dx * t0, y0 + dy * t0, x0 + dx * t1, y0 + dy * t1
+	dx, dy = x1 - x0, y1 - y0
+	DrawTexture2(ART.line, cx + (x0 + x1) / 2 / asp, cy - (y0 + y1) / 2, (sqrt(dx * dx + dy * dy) + size * 0.7) / asp, size,
+		-atan2(dy, dx) * 180 / pi, r, g, b, 255)
+end
+
+-- the map: Jimmy always looks up, the route runs ahead of him
+local function drawMinimap()
+	local px, py = PlayerGetPosXYZ()
+	local range = PlayerIsInAnyVehicle() and 120 or 80 -- metres from Jimmy to the panel's side
+	local asp, k = aspect(), PW / range
+	local mx, my = 0.022 + PW / asp, 0.925 - PH         -- the middle of the panel
+	local cx, cy = mx, my + PDOWN                       -- Jimmy
 	local h = PedGetHeading(gPlayer)
 	local sh, ch = sin(h), cos(h)
-	local k = half / range
-	if round then
-		drawArtDisc(px, py, h, range, cx, cy, half, asp)
+	local pic = art()
+	if pic then
+		DrawTexture2(ART.panel, mx, my, 2 * PW / asp, 2 * PH, 0, LAND[1], LAND[2], LAND[3], 255)
+		drawPanel(px, py, sh, ch, h * 180 / pi, k, cx, cy, asp)
 	else
-		DrawRectangle(cx - half / asp, cy - half, 2 * half / asp, 2 * half, 10, 12, 18, 150)
+		DrawRectangle(mx - PW / asp, my - PH, 2 * PW / asp, 2 * PH, 18, 22, 28, 200)
 	end
 	local function turned(x, y)
 		local dx, dy = x - px, y - py
@@ -841,41 +842,53 @@ local function drawMinimap(now)
 	end
 	local function put(x, y)
 		local ox, oy = turned(x, y)
-		if round and ox * ox + oy * oy > (half - 0.006) * (half - 0.006) then return nil end
-		if abs(ox) > half - 0.004 or abs(oy) > half - 0.004 then return nil end
+		if abs(ox) > PW - EDGE or abs(oy - PDOWN) > PH - EDGE then return nil end
 		return cx + ox / asp, cy - oy
 	end
-	for _, d in ipairs(round and {} or WP.near) do
-		local sx, sy = put(d[1], d[2])
-		if sx then
-			if d[3] == 1 then dot(sx, sy, 0.008, asp, 150, 160, 180, 200) else dot(sx, sy, 0.004, asp, 110, 120, 135, 170) end
+	if not pic then -- no picture: the streets as dots
+		for _, d in ipairs(WP.dots) do
+			if d[3] == 1 and abs(d[1] - px) < range * 1.4 and abs(d[2] - py) < range * 1.4 then
+				local sx, sy = put(d[1], d[2])
+				if sx then dot(sx, sy, 0.006, asp, 150, 158, 168, 200) end
+			end
+		end
+		drawRouteDots(put, 4, 0.0075, asp, nil, nil, ROUTE[1], ROUTE[2], ROUTE[3])
+	elseif WP.route and WP.goal then
+		local r, n = WP.route, table.getn(WP.route)
+		for pass = 1, 2 do -- a dark edge first, so that the line stands out from the streets
+			local x0, y0 = turned(WP.cx, WP.cy)
+			for i = WP.idx + 1, math.min(n, WP.idx + 90) do
+				local x1, y1 = turned(r[i][1], r[i][2])
+				if pass == 1 then drawStretch(x0, y0, x1, y1, cx, cy, asp, 0.0105, 24, 18, 28)
+				else drawStretch(x0, y0, x1, y1, cx, cy, asp, 0.0065, ROUTE[1], ROUTE[2], ROUTE[3]) end
+				x0, y0 = x1, y1
+			end
 		end
 	end
-	if round then -- a dark edge first, so that the route stands out from the streets
-		drawRouteDots(put, 3, 0.0115, asp, nil, nil, 60, 20, 16)
-		drawRouteDots(put, 3, 0.0075, asp, nil, nil, 255, 64, 48)
-		DrawTexture2(ART.ring, cx, cy, 2.04 * half / asp, 2.04 * half, 0, 255, 255, 255, 255)
+	if pic then DrawTexture2(ART.frame, mx, my, 2 * PW / asp, 2 * PH, 0, 255, 255, 255, 255) end
+	if WP.target and WP.goal then
+		local ox, oy = turned(WP.goal.x, WP.goal.y)
+		local far = 1 -- too far away: kept on the edge, in the right direction
+		local side, top, low = PW - 0.013, PH - 0.013 + PDOWN, PH - 0.013 - PDOWN
+		if abs(ox) > side then far = side / abs(ox) end
+		if oy * far > top then far = top / oy elseif -oy * far > low then far = low / -oy end
+		local sx, sy = cx + ox * far / asp, cy - oy * far
+		if pic then DrawTexture2(ART.pin, sx, sy, 0.022 / asp, 0.022, 0, ROUTE[1], ROUTE[2], ROUTE[3], 255)
+		else dot(sx, sy, 0.014, asp, ROUTE[1], ROUTE[2], ROUTE[3], 255) end
+	end
+	if pic then DrawTexture2(ART.arrow, cx, cy, 0.026 / asp, 0.026, 0, 255, 255, 255, 255)
 	else
-		drawRouteDots(put, 4, 0.0075, asp)
+		dot(cx, cy, 0.012, asp, 255, 255, 255, 255)
+		dot(cx, cy - 0.009, 0.006, asp, 255, 255, 255, 255)
 	end
-	local t = WP.target
-	if t and WP.goal then
-		local sx, sy = put(WP.goal.x, WP.goal.y)
-		if not sx then -- too far away: on the edge, in the right direction
-			local ox, oy = turned(WP.goal.x, WP.goal.y)
-			local far = (half - 0.004) / (round and sqrt(ox * ox + oy * oy) or math.max(abs(ox), abs(oy)))
-			sx, sy = cx + ox * far / asp, cy - oy * far
-		end
-		if sx then
-			dot(sx, sy, 0.018, asp, 20, 20, 20, 255)
-			dot(sx, sy, 0.013, asp, 255, 80, 60, 255)
-		end
-	end
-	-- the player: always in the middle, always pointing up
-	dot(cx, cy, 0.016, asp, 20, 20, 20, 255)
-	dot(cx, cy - 0.010, 0.010, asp, 20, 20, 20, 255)
-	dot(cx, cy, 0.012, asp, 255, 255, 255, 255)
-	dot(cx, cy - 0.009, 0.006, asp, 255, 255, 255, 255)
+end
+
+-- one line under the map: the next step, and how far it still is
+local function drawDirections()
+	if not WP.line1 then return end
+	local str = WP.line1
+	if WP.far then str = str .. "   " .. WP.far end
+	leftText(str, 0.024, 0.933, 0.75, 255, 255, 255, 240)
 end
 
 local function drawObjective(now)
@@ -890,7 +903,6 @@ local function drawObjective(now)
 	end
 	local full = S.wp_explain == "Always" or age < 16000
 	local x, y = 0.02, 0.15
-	if S.wp_minimap == "Left" then y = 0.56 end
 	local lines = WP.wrap(obj, 40)
 	local tips = {}
 	if full and tip then tips = WP.wrap(tip, 46) end
@@ -921,9 +933,9 @@ function WP.draw(now)
 	local okm, mg = try(MinigameIsActive)
 	if okm and mg then return end
 	drawObjective(now)
-	if WP.target and S.wp_hud then drawCompass() end
-	-- the street map is always there outdoors, with or without somewhere to go
-	if S.wp_minimap ~= "Off" and (NAV.n > 0 or art()) and AreaGetVisible() == 0 then drawMinimap(now) end
+	if WP.target and S.wp_hud then drawDirections() end
+	-- the game has a small map of its own, so this one only comes up when there is somewhere to go
+	if S.wp_minimap ~= "Off" and (WP.target or S.wp_minimap == "Always") and AreaGetVisible() == 0 then drawMinimap() end
 end
 
 -- ============================================================ full map
@@ -941,7 +953,7 @@ local function drawMap()
 	local mx, my = MAP.x + MAP.w / 2, MAP.y + MAP.h / 2
 	local pic = art()
 	if pic then
-		DrawRectangle(MAP.x, MAP.y, MAP.w, MAP.h, 16, 105, 16, 255)
+		DrawRectangle(MAP.x, MAP.y, MAP.w, MAP.h, LAND[1], LAND[2], LAND[3], 255)
 		local hw, hh = MAP.w / 2 * asp / k, MAP.h / 2 / k
 		local x0, y0, x1, y1 = artPiece(m.x - hw, m.y - hh, m.x + hw, m.y + hh)
 		if x0 then
@@ -968,7 +980,7 @@ local function drawMap()
 	end
 	if AreaGetVisible() == 0 then
 		if pic then drawRouteDots(put, m.scale / 130, 0.011, asp, nil, nil, 60, 20, 16) end
-		drawRouteDots(put, m.scale / 130, 0.007, asp, nil, nil, 255, pic and 64, pic and 48)
+		drawRouteDots(put, m.scale / 130, 0.007, asp, nil, nil, ROUTE[1], ROUTE[2], ROUTE[3])
 	end
 
 	-- landmarks; the one nearest the cursor gets its name and is what Select picks
@@ -989,7 +1001,7 @@ local function drawMap()
 		local sx, sy = put(WP.user.x, WP.user.y)
 		if sx then
 			dot(sx, sy, 0.022, asp, 20, 20, 20, 255)
-			dot(sx, sy, 0.016, asp, 255, 80, 60, 255)
+			dot(sx, sy, 0.016, asp, ROUTE[1], ROUTE[2], ROUTE[3], 255)
 		end
 	end
 	if AreaGetVisible() == 0 then

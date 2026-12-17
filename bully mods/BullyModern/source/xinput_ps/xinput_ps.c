@@ -1018,13 +1018,28 @@ static DWORD WINAPI bully_xinput_thread(LPVOID arg)
 /* ---------------------------------------------------------------- button icon style
  * Bully loads its button-prompt textures once at startup, so the PlayStation/Xbox choice from the menu
  * (pad_settings.ini, icons=ps|xbox) is applied here, before the game reads them: the matching copies
- * (TXD\HUDElems.nft.ps/.xbox, Graphics\UISkinFull.dds.ps/.xbox) are put in place. */
+ * (TXD\HUDElems.nft.ps/.xbox, Graphics\UISkinFull.dds.ps/.xbox) are put in place. The files themselves are
+ * compared on every start: a texture pack copied over the game puts its own icons back. */
+static int same_file(const WCHAR *a, const WCHAR *b)
+{
+	static char x[65536], y[65536];
+	FILE *f = _wfopen(a, L"rb"), *g = _wfopen(b, L"rb");
+	int same = f && g;
+	while (same) {
+		size_t n = fread(x, 1, sizeof x, f), m = fread(y, 1, sizeof y, g);
+		if (n != m || memcmp(x, y, n)) same = 0;
+		if (!n || !m) break;
+	}
+	if (f) fclose(f);
+	if (g) fclose(g);
+	return same;
+}
 static void apply_icon_style(void)
 {
-	WCHAR dir[MAX_PATH], ini[MAX_PATH], marker[MAX_PATH], want[16], cur[16] = L"";
+	WCHAR dir[MAX_PATH], ini[MAX_PATH], marker[MAX_PATH], want[16];
 	WCHAR *sl;
 	static const WCHAR *files[2] = { L"\\TXD\\HUDElems.nft", L"\\Graphics\\UISkinFull.dds" };
-	int i, ok = 1;
+	int i, ok = 1, changed = 0;
 	FILE *f;
 	GetModuleFileNameW(g_self, dir, MAX_PATH);
 	sl = wcsrchr(dir, L'\\');
@@ -1034,16 +1049,16 @@ static void apply_icon_style(void)
 	GetPrivateProfileStringW(L"pad", L"icons", L"ps", want, 16, ini);
 	if (lstrcmpiW(want, L"xbox") != 0) lstrcpyW(want, L"ps");
 	wsprintfW(marker, L"%s\\button_icons.current", dir);
-	f = _wfopen(marker, L"r");
-	if (f) { if (!fgetws(cur, 16, f)) cur[0] = 0; fclose(f); }
-	if (lstrcmpiW(cur, want) == 0) return;
 	for (i = 0; i < 2; i++) {
 		WCHAR src[MAX_PATH], dst[MAX_PATH];
 		wsprintfW(dst, L"%s%s", dir, files[i]);
 		wsprintfW(src, L"%s%s.%s", dir, files[i], want);
 		if (GetFileAttributesW(src) == INVALID_FILE_ATTRIBUTES) { ok = 0; continue; }
-		if (!CopyFileW(src, dst, FALSE)) ok = 0;
+		if (same_file(src, dst)) continue;
+		SetFileAttributesW(dst, FILE_ATTRIBUTE_NORMAL);
+		if (CopyFileW(src, dst, FALSE)) changed = 1; else ok = 0;
 	}
+	if (ok && !changed) return;
 	if (ok) {
 		f = _wfopen(marker, L"w");
 		if (f) { fputws(want, f); fclose(f); }

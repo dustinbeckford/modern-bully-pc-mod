@@ -6,7 +6,7 @@
 # Inside the menu: UP/DOWN to move, RIGHT (or Enter) to select, LEFT (or Backspace / F7) to go back
 # The menu only opens in free roam (not during missions, minigames, cutscenes or loading).
 #
-# Phone menu: Map, Waypoint, Fast Travel (landmarks by district), Weapons, First person (V key), Time, Graphics, Controller, Gameplay.
+# Phone menu: Map, Waypoint, Fast Travel (landmarks by district), Weapons, Fighting style, First person (V key), Time, Graphics, Controller, Gameplay.
 # On the title screen: F7 / hold D-pad Down opens the same settings before a save is loaded.
 # Pause the game, then F7 / hold D-pad Down: Modern Settings (Objective, Waypoint, First person, Graphics, Controller, Gameplay).
 #
@@ -52,8 +52,8 @@ no_forced_sleep false        # true = Jimmy won't pass out at 2AM
 max_pins 8
 
 [WAYPOINT]
-wp_hud true                  # compass, turn-by-turn directions and distance at the top of the screen
-wp_minimap Right             # street map outdoors: Right / Left / Off
+wp_hud true                  # one line of directions under the map
+wp_minimap Auto              # street map at the bottom left: Auto (when there is somewhere to go) / Always / Off
 wp_units Metres              # Metres / Feet
 wp_objectives true           # guide you to the current mission's marker automatically
 wp_explain When new          # plain-language explanation of objectives: When new / Always / Off
@@ -62,6 +62,11 @@ wp_explain When new          # plain-language explanation of objectives: When ne
 tri_cars true                # Triangle gets in and out of any car, and pulls the driver out
 car_drag true                # people who are after you can pull you out of a car that stands still
 car_anim true                # play the getting in/out animation
+car_power 1                  # faster acceleration for the car you drive: 1 / 1.5 / 2 / 3
+
+[FIGHTING]
+fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Jimmy (original)
+fight_missions true          # fighting styles work in missions too (never in lessons that wait for Jimmy's own moves)
 
 [CHEATS]
 super_jump false           # much higher jumps (no fall damage on landing)

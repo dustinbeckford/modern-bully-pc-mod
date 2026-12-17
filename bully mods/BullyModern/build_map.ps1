@@ -35,6 +35,17 @@ public static class BullyTownMap {
             for (int k = 0; k < 16; k++) { int q = (int)(bits >> 2 * k & 3); px[(by + k / 4) * W + bx + k % 4] = Rgb(r[q], g[q], l[q]); }
         }
     }
+    // the game's bright colours -> a dark, quiet map; blended, so that the smooth edges stay smooth
+    static readonly int[] From = { 16,105,16, 74,175,74, 239,235,239, 206,203,206, 140,154,173, 115,77,41, 16,105,165, 198,186,165, 24,28,24 };
+    static readonly int[] To   = { 38,46,44,  50,64,54,  158,166,176, 104,112,122, 66,74,86,    88,80,72,  32,68,96,   106,100,88,  22,26,30 };
+    static int Dark(int c) {
+        double r = 0, g = 0, b = 0, sum = 0;
+        for (int i = 0; i < From.Length; i += 3) {
+            double x = (c >> 16 & 255) - From[i], y = (c >> 8 & 255) - From[i + 1], z = (c & 255) - From[i + 2], d = x * x + y * y + z * z + 4, w = 1 / (d * d);
+            r += w * To[i]; g += w * To[i + 1]; b += w * To[i + 2]; sum += w;
+        }
+        return Rgb((int)(r / sum + .5), (int)(g / sum + .5), (int)(b / sum + .5));
+    }
     public static int Build(string world, string outFile) {
         byte[] dir = File.ReadAllBytes(world + ".dir");
         int[] px = new int[W * H];
@@ -57,6 +68,8 @@ public static class BullyTownMap {
                 }
             }
         if (tiles < 100) throw new Exception("the town map was not found in World.img (unexpected version)");
+        System.Collections.Generic.Dictionary<int, int> seen = new System.Collections.Generic.Dictionary<int, int>();
+        for (int i = 0; i < px.Length; i++) { int v; if (!seen.TryGetValue(px[i], out v)) seen[px[i]] = v = Dark(px[i]); px[i] = v; }
         using (Bitmap bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb)) {
             BitmapData d = bmp.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
             Marshal.Copy(px, 0, d.Scan0, px.Length); bmp.UnlockBits(d); bmp.Save(outFile, ImageFormat.Png);
