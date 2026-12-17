@@ -83,7 +83,7 @@ ui_accent Gold                # Gold / Cyber yellow / Pink / Cyan / Green / Red 
 ui_font Bahnschrift            # Bahnschrift / Segoe UI Semibold / Arial
 
 [FIGHTING]
-fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Mishima (Kazuya) / Jin Kazama / Heihachi Mishima / Ryu / Captain Falcon / Mario / Jimmy (original)
+fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Mishima (Kazuya) / Jin Kazama / Heihachi Mishima / Ryu / Captain Falcon / Mario / My style / Jimmy (original)
 fight_missions true          # fighting styles work in missions too (never in lessons that wait for Jimmy's own moves)
 fight_advanced true          # locked on: Square light, Triangle heavy, Circle special, X jump, right stick flicks (D-pad left/right switches)
 lk_on true                  # lock-on keeps an opponent up to 25 metres away; right stick or its click (Tab) changes to another one
@@ -93,6 +93,7 @@ fight_hints true             # show those buttons while locked on
 fight_combo true             # combo system: launchers, air hits, finishers, counters after a dodge
 fight_auto Off               # auto combo: Off / Tap (every tap does the next move) / One press (one tap does it all)
 fight_pick Best              # which combo: Best, or a name from the combo guide
+drift_points true          # points for driving sideways
 fight_counter true           # number of hits on the screen
 
 [CHEATS]

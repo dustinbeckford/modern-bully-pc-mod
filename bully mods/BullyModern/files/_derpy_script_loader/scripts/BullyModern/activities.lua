@@ -268,6 +268,7 @@ local J = {}
 function JOBS.active() return J.to end
 function JOBS.start()
 	if J.to then notify("Deliver the one you have first") return end
+	if RACE.on() then notify("Finish the race first") return end
 	if not BM.free() or AreaGetVisible() ~= 0 then notify("Only outdoors, when nothing else is going on") return end
 	local x, y = PlayerGetPosXYZ()
 	local may = {}
@@ -345,6 +346,7 @@ function REPLAY.start(code)
 	closeMenu()
 	SOCIAL.cancel()
 	JOBS.cancel()
+	if RACE.on() then RACE.stop() end
 	STREET.dismiss(true)
 	CreateThread(function()
 		Wait(300)

@@ -32,6 +32,8 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 - **Replay missions:** play any finished mission again. **Save your game first:** the mission runs for real in the game you are in.
 - **Levels and perks:** missions, fights, deliveries, challenges and friends bring XP. Each level is a point for one of eight perks, such as stronger punches, faster healing or a bigger crew.
 - **Daily challenges** (three a day) and **statistics**.
+- **Races and drifting:** seven courses against the clock with medals and records for cars and bikes (no opponents), points for every drift, and a 60-second drift run. Under Garage and Activities.
+- **Your own style and combo:** choose every punch, kick and special, and a combo of up to eight steps. Under Fighting style.
 - **Photo mode:** fly the camera around Jimmy, with zoom, time of day, weather and colour looks.
 - Garage, friends, levels and challenges belong to the save you are playing, and are kept when you save the game.
 - **Map and waypoints:**

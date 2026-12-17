@@ -62,6 +62,7 @@ DEFAULTS = {
 	fight_combo = cfgBool("fight_combo", true),       -- launchers, finishers, counters (combat.lua)
 	fight_auto = cfgStr("fight_auto", "Off"),         -- auto combo: Off / Tap / One press
 	fight_pick = cfgStr("fight_pick", "Best"),        -- which combo that is (names: see the combo guide)
+	drift_points = cfgBool("drift_points", true),     -- points for driving sideways
 	fight_counter = cfgBool("fight_counter", true),   -- the number of hits on the screen
 	-- graphics
 	fov = cfgNum("fov", 0),             -- 0 = game default
@@ -1175,9 +1176,14 @@ LoadScript("combat.lua")
 LoadScript("lock.lua")
 LoadScript("fight.lua")
 LoadScript("street.lua")
-for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "train.lua", "photo.lua"}) do LoadScript(f) end
+for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "train.lua", "photo.lua", "race.lua", "maker.lua", "extra.lua"}) do LoadScript(f) end
 -- the car's values in the game's handling table are set by xinput1_3.dll, which reads them from pad_settings.ini
 gTune = {row = 0, 100, 100, 100, 100, 100}
+function BM.sit()
+	local veh = driving()
+	return veh, veh and isCar(veh)
+end
+function BM.setting(k, v) storeSetting(k, v) end
 STREET.start({S = S, notify = notify, me = function() return gPlayer end, lesson = FIGHT.lesson,
 	cross = function() return not gMenuOpen and not PHOTO.on() and yes(IsButtonPressed, 7, 0) end, free = function() return inFreeRoam() and not BM.busy end,
 	rode = SOCIAL.rode, painted = GARAGE.painted, bribed = function() LIFE.count("bribes") LIFE.earn(15) end,
@@ -1185,10 +1191,7 @@ STREET.start({S = S, notify = notify, me = function() return gPlayer end, lesson
 		if gMenuOpen or PHOTO.on() or yes(IsTypingActive) then return false end
 		return yes(IsButtonPressed, S.menu_button == 2 and 3 or 2, 0) or yes(IsKeyPressed, S.st_key)
 	end,
-	sit = function()
-		local veh = driving()
-		return veh, veh and isCar(veh)
-	end,
+	sit = BM.sit,
 	tune = function(row, ...)
 		gTune = {row = row, unpack(arg)}
 		writePadFile()
@@ -1699,6 +1702,8 @@ PAGES.fight = {title = "FIGHTING STYLE", items = function()
 	table.insert(items, toggleItem("Combo counter", "fight_counter"))
 	table.insert(items, link("Combo guide", "guide"))
 	table.insert(items, link("Combo practice", "train"))
+	table.insert(items, link("Make your own style", "maker"))
+	table.insert(items, link("Make your own combo", "mycombo"))
 	table.insert(items, toggleItem("In missions too", "fight_missions"))
 	table.insert(items, info("Tap: combo   Hold: heavy   Tap, hold: launcher   Tap, tap, hold: finisher"))
 	return items
@@ -1882,6 +1887,7 @@ function newSave()
 	GARAGE.reset()
 	SOCIAL.reset()
 	JOBS.reset()
+	EXTRA.newSave()
 	LIFE.apply()
 end
 -- levels, garage, friends, activities
@@ -1889,6 +1895,7 @@ local function updateLife(now)
 	guard("progress", LIFE.update, now)
 	guard("friends", SOCIAL.update, now)
 	guard("deliveries", JOBS.update, now)
+	guard("races", EXTRA.update, now)
 	guard("fight club", CLUB.update, now)
 	guard("photo mode", PHOTO.update, now)
 end
@@ -1896,6 +1903,7 @@ local function drawLife(now)
 	if not gMenuOpen then
 		guard("fight club bars", CLUB.draw)
 		guard("delivery clock", JOBS.draw, now)
+		guard("race clock", EXTRA.draw, now)
 		if not PHOTO.on() then guard("combo counter", FIGHT.draw, now) guard("practice", TRAIN.draw, now) end
 	end
 	guard("photo mode", PHOTO.draw)
@@ -1913,6 +1921,7 @@ function main()
 	if not okn then PrintError("BullyModern map data: " .. tostring(errn)) end
 	guard("loading the waypoint", WP.loadSave)
 	guard("loading the unlocks", UNLOCK.loadSave)
+	guard("loading My style", EXTRA.newSave)
 	CreateThread(NavThread)
 	local lastSaveTable = gSave
 	applyLetterbox()

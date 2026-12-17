@@ -1,3 +1,12 @@
+## 3.2 (not released yet)
+
+- **Street races:** seven courses against the clock, with bronze, silver and gold for cars and for bikes. There are no opponents: you race the time.
+- **Drift scoring:** points whenever a car goes sideways, up to five times as much for long drifts, and a 60-second drift run. A crash loses the points.
+- **Make your own style:** choose three taps, a heavy move and six specials from 17 moves. It is in the list of styles as "My style".
+- **Make your own combo:** up to eight steps, for any style. It can be the one-button combo, and be practised.
+
+Records, My style and My combo belong to the save you are playing. Tested against a mock of the game only. Medal times and drift goals are estimates.
+
 ## 3.1 (not released yet)
 
 - **Advanced targeting:** while locked on, Square is a light attack, Triangle heavy, Circle special and X a jump. Circle with the stick, or a flick of the right stick, gives other specials. D-pad left or right switches between this and vanilla targeting.

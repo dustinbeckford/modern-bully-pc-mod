@@ -112,6 +112,7 @@ P.t_act = {title = "ACTIVITIES", items = function()
 		return {{"Delivered", whole("couriers")}, {"Best streak", whole("streak")}}
 	end})
 	table.insert(items, {label = "Today's challenges  >", run = function() push("chal") end, side = challengeSide})
+	table.insert(items, link("Races and drifting", "races"))
 	table.insert(items, link("Replay missions", "replay"))
 	table.insert(items, {label = "Photo mode", run = PHOTO.start})
 	return items
@@ -222,6 +223,10 @@ for n, c in ipairs(REPLAY.CHAPTERS) do
 	end}
 end
 
+P.races = {title = "RACES AND DRIFTING", items = EXTRA.races}
+P.maker = {title = "MY STYLE", items = EXTRA.style}
+P.mycombo = {title = "MY COMBO", items = EXTRA.combo}
+
 -- ============================================================ garage
 P.t_garage = {title = "GARAGE", items = function()
 	local items = {}
@@ -242,6 +247,7 @@ P.t_garage = {title = "GARAGE", items = function()
 	table.insert(items, {label = "Rent two more spaces", value = function() return table.getn(GARAGE.list()) .. " / " .. GARAGE.space() end, run = GARAGE.rent,
 		desc = "$100 once. Up to twelve vehicles."})
 	table.insert(items, link("Tuning and paint", "tuning"))
+	table.insert(items, link("Races and drifting", "races"))
 	table.insert(items, link("Vehicle options", "vehicles"))
 	table.insert(items, link("Spawn a car", "spawn"))
 	return items
@@ -305,7 +311,7 @@ P.stats = {title = "STATISTICS", items = function()
 	local t = st("time")
 	return {
 		row("Played with this mod", string.format("%d h %02d min", math.floor(t / 3600), math.floor(math.mod(t, 3600) / 60))),
-		row("Knocked out", whole("ko")), row("Best combo", whole("combo") .. " hits"), row("Missions passed", whole("missions")), row("Missions replayed", whole("replays")),
+		row("Knocked out", whole("ko")), row("Best combo", whole("combo") .. " hits"), row("Missions passed", whole("missions")), row("Missions replayed", whole("replays")), row("Races finished", whole("races")), row("Best drift", whole("drift") .. " points"),
 		row("Fight club won / lost", whole("wins") .. " / " .. whole("losses")), row("Deliveries", whole("couriers")),
 		row("Times out with friends", whole("outings")), row("Presents", whole("gifts")), row("Bribes", whole("bribes")),
 		row("On foot", dist(st("run"))), row("On wheels", dist(st("drive"))), row("Top speed", whole("topspeed") .. " km/h"),
@@ -349,6 +355,11 @@ BM.DESC = {
 	["Waypoint to the warehouse"] = "You can also start the fights from this menu, wherever you are.",
 	["Courier delivery"] = "Bring a package across town in time. Every delivery in a row pays more and leaves less time.",
 	["Today's challenges"] = "Three a day, for money and XP.",
+	["Races and drifting"] = "Seven courses against the clock, with a car or a bike, and points for driving sideways.",
+	["Drift points"] = "Counts points whenever a car slides. Longer drifts count up to five times as much; a crash loses them.",
+	["Make your own style"] = "Choose every punch, kick and special yourself. It is in the list as My style.",
+	["Make your own combo"] = "Up to eight steps, for the style you have on. One press can do it all.",
+	["My style"] = "The style you put together yourself, under Make your own style.",
 	["Replay missions"] = "Play finished missions again. Save your game first.",
 	["Photo mode"] = "Fly the camera around Jimmy, with zoom, time of day, weather and colour looks.",
 	["Make this vehicle mine"] = "Pays for the papers. From then on it stays where you leave it, keeps its paint and its tuning, and comes back when you load your game.",
