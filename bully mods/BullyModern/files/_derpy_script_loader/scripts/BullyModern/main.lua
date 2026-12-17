@@ -54,8 +54,14 @@ DEFAULTS = {
 	-- fighting (fight.lua)
 	fight_style = cfgStr("fight_style", "Brawler"),
 	fight_missions = cfgBool("fight_missions", true),
+	fight_advanced = cfgBool("fight_advanced", true), -- locked on: Square light, Triangle heavy, Circle special, Cross jump
+	fight_hints = cfgBool("fight_hints", true),       -- the buttons of it on the screen
+	lk_on = cfgBool("lk_on", true),                   -- lock-on keeps the opponent up to 25 metres away (lock.lua)
+	lk_mode = cfgStr("lk_mode", "Tap or hold"),       -- its button: Tap or hold / Hold / Press
+	lk_dash = cfgBool("lk_dash", true),               -- locked on, an attack from up to 7 metres away rushes at the opponent
 	fight_combo = cfgBool("fight_combo", true),       -- launchers, finishers, counters (combat.lua)
-	fight_auto = cfgStr("fight_auto", "Off"),         -- auto combo: Off / Tap / Full
+	fight_auto = cfgStr("fight_auto", "Off"),         -- auto combo: Off / Tap / One press
+	fight_pick = cfgStr("fight_pick", "Best"),        -- which combo that is (names: see the combo guide)
 	fight_counter = cfgBool("fight_counter", true),   -- the number of hits on the screen
 	-- graphics
 	fov = cfgNum("fov", 0),             -- 0 = game default
@@ -84,6 +90,9 @@ DEFAULTS = {
 	st_talk = cfgBool("st_talk", true),
 	st_key = cfgStr("st_key", "B"),
 	st_guard = cfgStr("st_guard", "Off"),         -- Off / Dodge / Parry / Both
+	st_reverse = cfgBool("st_reverse", true),     -- X turns the grabs of prefects, police and other adults around
+	st_ride = cfgBool("st_ride", true),           -- friends and the crew get into the car with Jimmy
+	st_dorm = cfgBool("st_dorm", true),           -- the rooms in the boys' dorm are open
 	st_dodge = cfgBool("st_dodge", true),         -- with that off: Cross dodges a blow that is coming
 	st_smart = cfgStr("st_smart", "Smart"),       -- Off / Smart / Hard
 	st_people = cfgBool("st_people", true),
@@ -290,7 +299,7 @@ end
 local function updateSticks()
 	local sens, dz = S.cam_sens, S.deadzone
 	if sens == 1.0 and not S.invert_y and dz == 0 then return end
-	if gMenuOpen then return end
+	if gMenuOpen or COMBAT.advanced() then return end
 	local ok, using = try(IsUsingJoystick, 0)
 	if ok and not using then return end
 	if dz > 0 then
@@ -364,8 +373,8 @@ local function fpUpdate()
 	local lookX, lookY = 0, 0
 	local ok, rx = try(GetStickValue, 18, 0)
 	local ok2, ry = try(GetStickValue, 19, 0)
-	if ok and rx and math.abs(rx) > 0.15 then lookX = rx end
-	if ok2 and ry and math.abs(ry) > 0.15 then lookY = ry end
+	if ok and rx and math.abs(rx) > 0.15 then lookX = -rx end -- the game counts left and up as positive
+	if ok2 and ry and math.abs(ry) > 0.15 then lookY = -ry end
 	local okm, mx, my = try(GetMouseInput)
 	if okm and mx then lookX = lookX + mx * 0.02 end
 	if okm and my then lookY = lookY + my * 0.02 end
@@ -511,7 +520,7 @@ function endJump()
 end
 
 local function updateSuperJump(now)
-	if not S.super_jump or PlayerIsInAnyVehicle() or not inFreeRoam() then
+	if not S.super_jump or PlayerIsInAnyVehicle() or not inFreeRoam() or COMBAT.jumping() then
 		endJump()
 		CHEAT.lastZ = nil
 		return
@@ -685,7 +694,7 @@ local function driverOf(veh)
 	local peds = {PedFindInAreaXYZ(x, y, z, 6)}
 	table.remove(peds, 1)
 	for _, p in ipairs(peds) do
-		if p ~= gPlayer and yes(PedIsValid, p) and yes(PedIsInVehicle, p, veh) then return p end
+		if p ~= gPlayer and yes(PedIsValid, p) and yes(PedIsInVehicle, p, veh) and not STREET.rides(p) then return p end
 	end
 end
 local carSet
@@ -1163,6 +1172,7 @@ LoadScript("guide_data.lua")
 LoadScript("waypoint.lua")
 LoadScript("unlocks.lua")
 LoadScript("combat.lua")
+LoadScript("lock.lua")
 LoadScript("fight.lua")
 LoadScript("street.lua")
 for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "train.lua", "photo.lua"}) do LoadScript(f) end
@@ -1170,7 +1180,7 @@ for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activitie
 gTune = {row = 0, 100, 100, 100, 100, 100}
 STREET.start({S = S, notify = notify, me = function() return gPlayer end, lesson = FIGHT.lesson,
 	cross = function() return not gMenuOpen and not PHOTO.on() and yes(IsButtonPressed, 7, 0) end, free = function() return inFreeRoam() and not BM.busy end,
-	painted = GARAGE.painted, bribed = function() LIFE.count("bribes") LIFE.earn(15) end,
+	rode = SOCIAL.rode, painted = GARAGE.painted, bribed = function() LIFE.count("bribes") LIFE.earn(15) end,
 	hold = function()
 		if gMenuOpen or PHOTO.on() or yes(IsTypingActive) then return false end
 		return yes(IsButtonPressed, S.menu_button == 2 and 3 or 2, 0) or yes(IsKeyPressed, S.st_key)
@@ -1613,7 +1623,7 @@ PAGES.cheats = {title = "CHEATS", items = function()
 		toggleItem("Unlimited ammo", "infinite_ammo"),
 		toggleItem("1-hit KO", "one_hit_ko"),
 		cycleItem("Auto defence", "st_guard", STREET.GUARDS, tostring),
-		toggleItem("X to dodge", "st_dodge"),
+		toggleItem("X to dodge", "st_dodge"), toggleItem("Reverse grabs of adults", "st_reverse"),
 		toggleItem("Never wanted", "never_wanted", function()
 			if S.never_wanted then try(PlayerSetPunishmentPoints, 0) end
 		end),
@@ -1676,8 +1686,16 @@ PAGES.fight = {title = "FIGHTING STYLE", items = function()
 		table.insert(items, {label = name, value = function() if S.fight_style == name then return "ON" end return "-" end,
 			run = function() storeSetting("fight_style", name) notify("Style: " .. name) end})
 	end
+	table.insert(items, toggleItem("Advanced targeting", "fight_advanced"))
+	table.insert(items, toggleItem("Show its buttons", "fight_hints"))
+	table.insert(items, toggleItem("Long lock-on", "lk_on"))
+	table.insert(items, cycleItem("Lock-on button", "lk_mode", LOCK.MODES, tostring))
+	table.insert(items, toggleItem("Dash attacks", "lk_dash"))
 	table.insert(items, toggleItem("Combo system", "fight_combo"))
-	table.insert(items, cycleItem("Auto combo", "fight_auto", {"Off", "Tap", "Full"}, tostring))
+	if S.fight_auto == "Full" then S.fight_auto = "One press" end
+	table.insert(items, cycleItem("Auto combo", "fight_auto", COMBAT.AUTOS, tostring))
+	local st = COMBAT.find(S.fight_style)
+	table.insert(items, cycleItem("Which combo", "fight_pick", COMBAT.picks(st), tostring))
 	table.insert(items, toggleItem("Combo counter", "fight_counter"))
 	table.insert(items, link("Combo guide", "guide"))
 	table.insert(items, link("Combo practice", "train"))
@@ -1964,6 +1982,7 @@ function main()
 				PrintError("BullyModern waypoint: " .. tostring(errw))
 			end
 		end
+		guard("targeting", FIGHT.watch, now)
 		local okfp, errfp = pcall(fpUpdate)
 		if not okfp then
 			PrintError("BullyModern first person: " .. tostring(errfp))

@@ -31,8 +31,9 @@ local function loadStyle(st)
 	COMBAT.use(st)
 	if not st.light then return end
 	CreateThread(function()
-		local groups = {COMBAT.FLOW_GROUP}
+		local groups = {}
 		for _, g in ipairs(st.groups) do table.insert(groups, g) end
+		for _, g in ipairs(COMBAT.GROUPS) do table.insert(groups, g) end
 		for _, g in ipairs(groups) do
 			if F.style ~= st then return end
 			try(LoadAnimationGroup, g)
@@ -49,21 +50,82 @@ local function lesson()
 	return false
 end
 FIGHT.lesson = lesson
-local function canFight()
+local function allowed()
 	if not F.ready or yes(PlayerIsInAnyVehicle) or yes(MinigameIsActive) then return false end
 	if yes(MissionActive) and (not S.fight_missions or lesson()) then return false end
 	local ok, w = try(PedGetWeapon, gPlayer)
-	if not ok or w ~= -1 then return false end
+	return ok and w == -1
+end
+local function canFight()
+	if not allowed() then return false end
 	return not onGround(gPlayer) and not yes(PedIsPlaying, gPlayer, "/Global/HitTree", true) and not yes(PedIsPlaying, gPlayer, GRAB, true)
 		and (COMBAT.tree() == "BoxingPlayer" or not yes(PedIsPlaying, gPlayer, "/Global/BoxingPlayer", true)) and not yes(PedIsPlaying, gPlayer, "/Global/WrestlingACT", true)
 end
-COMBAT.start({me = function() return gPlayer end, can = canFight, onGround = onGround, normal = normal, notify = notify,
+-- advanced targeting. Some missions and classes take the buttons away themselves; those keep the game's own controls
+local OWN_LOCK = {"1_02B", "1_09", "1_E01", "3_01D", "4_06"}
+local TARGET = 10
+local function aim()
+	if S.lk_on then if not LOCK.on() then return false end elseif not yes(IsButtonPressed, TARGET, 0) then return false end
+	if not allowed() then return false end
+	local ok, p = try(PedGetTargetPed, gPlayer)
+	if not ok or type(p) ~= "number" or p < 0 or p == gPlayer or not yes(PedIsValid, p) or yes(PedIsDead, p) then return false end
+	if yes(PedIsPlaying, gPlayer, "/Global/Actions/Grapples", true) then return false end -- held or holding: the game needs the buttons
+	if yes(MissionActive) then -- people to talk to stay people to talk to
+		for _, m in ipairs(OWN_LOCK) do if yes(MissionActiveSpecific, m) then return false end end
+		if not yes(PedIsInCombat, p) and not yes(PedIsInCombat, gPlayer) then return false end
+	end
+	return true
+end
+-- lock-on (lock.lua): with any weapon, and in missions too, except in the ones with buttons of their own
+LOCK.start({S = S, me = function() return gPlayer end, mine = function(p) return STREET.mine(p) end,
+	hold = function() return yes(IsButtonPressed, TARGET, 0) end, click = function() return yes(IsButtonPressed, 15, 0) or yes(IsKeyPressed, "TAB") end,
+	bare = function() local ok, w = try(PedGetWeapon, gPlayer) return ok and w == -1 end,
+	can = function()
+		if yes(PlayerIsInAnyVehicle) or yes(MinigameIsActive) or lesson() then return false end
+		if yes(MissionActive) then for _, m in ipairs(OWN_LOCK) do if yes(MissionActiveSpecific, m) then return false end end end
+		return not yes(PedIsPlaying, gPlayer, "/Global/Actions/Grapples", true)
+	end})
+local function flickAside(now) -- the right stick, while advanced targeting doesn't need it
+	if not LOCK.target() or COMBAT.advanced() then F.centre = nil return end
+	local ok, x = try(GetStickValue, 18, 0)
+	if not ok or type(x) ~= "number" then return end
+	if math.abs(x) < 0.35 then F.centre = true
+	elseif math.abs(x) > 0.7 and F.centre then
+		F.centre = nil
+		if x > 0 then LOCK.flick(1) else LOCK.flick(-1) end
+	end
+end
+local function drawLock()
+	local m, hp, n = LOCK.info()
+	if not m or PHOTO.on() then return end
+	local r, g, b = UI.accent()
+	local text = "LOCKED ON    " .. m .. " m"
+	if LOCK.kept() then text = text .. "    press again to let go" end
+	if n > 1 then text = text .. "    " .. n .. " opponents" end
+	UI.text(text, 0.5, 0.052, 0.9, "C", r, g, b)
+	UI.bar(0.42, 0.084, 0.16, 0.007, hp / 100, r, g, b)
+end
+local KEYS = {[0] = "LEFT", [1] = "RIGHT"}
+COMBAT.start({aside = function(way) return LOCK.flick(way == "rl" and 1 or -1, true) end, aim = aim, advanced = function() return S.fight_advanced end, named = function() return S.fight_advanced end,
+	switch = function()
+		BM.store("fight_advanced", not S.fight_advanced)
+		F.hintT = GetTimer()
+		try(SoundPlay2D, "ButtonUp")
+	end,
+	button = function(id) return yes(IsButtonPressed, id, 0) or KEYS[id] and yes(IsKeyPressed, KEYS[id]) or false end,
+	lock = function(on) -- everything but Square, Triangle, Circle, Cross, D-pad left/right and the right stick
+		if on then try(PlayerLockButtonInputsExcept, true, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 24) else try(PlayerLockButtonInputsExcept, false) end
+	end,
+	threat = function(now) return S.st_guard == "Off" and S.st_dodge and STREET.threat(now) end,
+	me = function() return gPlayer end, can = canFight, onGround = onGround, normal = normal, notify = notify,
 	attack = function() return yes(IsButtonPressed, ATTACK, 0) end, missions = function() return yes(MissionActive) end,
 	flow = function() return S.fight_combo or TRAIN.on() end,
 	auto = function()
 		if TRAIN.on() and not TRAIN.free() then return "Off" end -- there he has to do it himself
 		return S.fight_auto
 	end,
+	pick = function() return S.fight_pick end,
+	dash = function() if S.lk_dash and LOCK.target() then return 7 end end,
 	partner = function() return TRAIN.partner() end, landed = function(id) TRAIN.landed(id) end,
 	comboEnd = function(n, dmg)
 		FIGHT.last = {n = n, dmg = dmg, t = GetTimer()}
@@ -76,7 +138,24 @@ COMBAT.start({me = function() return gPlayer end, can = canFight, onGround = onG
 
 -- the counter: at the left, above the minimap
 local RANKS = {{3, "Nice"}, {5, "Great"}, {8, "Brutal"}, {12, "Savage"}, {16, "Unstoppable"}}
+local function drawAim(now)
+	if not COMBAT.aiming() then F.aimT = nil return end
+	F.aimT = F.aimT or now
+	if now - (F.hintT or 0) > 2500 and not S.fight_hints then return end
+	local adv = S.fight_advanced
+	local r, g, b = UI.accent()
+	local title, line = "VANILLA TARGETING", "D-pad left / right: advanced targeting"
+	if adv then
+		title, line = "ADVANCED TARGETING", "Square light    Triangle heavy    Circle special    X jump    Right stick: flick for specials    D-pad left / right: vanilla"
+		if not BM.usingPad() then line = "Arrow left / right: vanilla targeting" end
+	elseif not BM.usingPad() then line = "Arrow left / right: advanced targeting" end
+	if S.button_icons == "Xbox" and adv and BM.usingPad() then line = "X light    Y heavy    B special    A jump    Right stick: flick for specials    D-pad left / right: vanilla" end
+	UI.text(title, 0.5, 0.895, 0.9, "C", r, g, b)
+	UI.text(line, 0.5, 0.927, 0.75, "C", 225, 228, 235)
+end
 function FIGHT.draw(now)
+	drawAim(now)
+	drawLock()
 	if not S.fight_counter then return end
 	local c, ms = COMBAT.combo()
 	local left = 1
@@ -126,5 +205,11 @@ function FIGHT.update(now)
 		if at and not FIGHT.closet and not gMenuOpen then notify("Phone menu here: change fighting style") end
 		FIGHT.closet = at
 	end
-	COMBAT.update(now, gMenuOpen or PHOTO.on() or yes(IsGamePaused))
+	local off = gMenuOpen or PHOTO.on() or yes(IsGamePaused)
+	LOCK.update(now, off)
+	if not off then flickAside(now) end
+	COMBAT.update(now, off)
+	FIGHT.beat = now
 end
+-- whatever happens, the buttons never stay taken: no update for a moment (loading, an error) gives them back
+function FIGHT.watch(now) if FIGHT.beat and (now - FIGHT.beat > 300 or now < FIGHT.beat) then FIGHT.beat = nil COMBAT.release() LOCK.release() end end

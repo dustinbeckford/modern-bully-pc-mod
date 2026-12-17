@@ -41,7 +41,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Each part can be turned off, and distances can be in metres or feet.
 - **Objectives explained:** when a mission gives you an objective, the mod explains what to do in plain language and guides you to its marker. Pause and open **Objective** to read it again.
 - **Fast Travel:** 46 landmarks grouped by district, your waypoint, and locations you pin yourself.
-- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, or his original moves. All are made of the game's own fighters' moves.
+- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, Mario, or his original moves. All are made of the game's own fighters' moves.
 - **X to dodge:** with auto defence off, press X just as a punch or kick comes. It also dodges grabs. If you are already held, X in the first moment breaks you free, except from prefects and police.
   - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack.
   - **Auto combo, combo guide and combo practice** are on the same menu page. In practice, D-pad Up (or the up arrow) shows you the combo.

@@ -32,12 +32,12 @@ function PHOTO.update(now)
 	if not BM.free() then PHOTO.stop() return end
 	local dt = BM.clamp((now - P.last) / 1000, 0, 0.1)
 	P.last = now
-	local f, s, u = stick(17), stick(16), 0
+	local f, s, u = -stick(17), -stick(16), 0 -- the game counts left and up as positive
 	if yes(IsKeyPressed, "W") then f = -1 elseif yes(IsKeyPressed, "S") then f = 1 end
 	if yes(IsKeyPressed, "A") then s = -1 elseif yes(IsKeyPressed, "D") then s = 1 end
 	f = -f
 	if held(13, "E") then u = 1 elseif held(11, "Q") then u = -1 end
-	local lx, ly = stick(18), stick(19)
+	local lx, ly = -stick(18), -stick(19)
 	local okm, mx, my = try(GetMouseInput)
 	if okm and mx then lx = lx + mx * 0.02 ly = ly + (my or 0) * 0.02 end
 	P.yaw = P.yaw - lx * 1.8 * dt

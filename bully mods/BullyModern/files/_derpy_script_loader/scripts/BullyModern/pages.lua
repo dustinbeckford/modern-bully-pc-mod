@@ -152,7 +152,7 @@ P.guide = {title = "COMBO GUIDE", items = function()
 		table.insert(items, info("Jimmy's original moves have no combos"))
 		return items
 	end
-	table.insert(items, {label = "How to read this", run = function() end, desc = "Tap = press attack briefly. Hold = keep it down for a moment. Flick = push the left stick up or sideways and let go. Back, up, side = keep the stick there. The next hit may follow as soon as the last one lands."})
+	table.insert(items, {label = "How to read this", run = function() end, desc = (S.fight_advanced and "Advanced targeting: these work while you are locked on. Every press counts at once, nothing has to be held. Right stick up = the same as Up + Circle, down = Back + Circle, left = Side + Circle. " or "") .. "Tap = press attack briefly. Hold = keep it down for a moment. Flick = push the left stick up or sideways and let go. Back, up, side = keep the stick there. The next hit may follow as soon as the last one lands."})
 	for n, t in ipairs(COMBAT.list(st)) do
 		local i, tr = n, t
 		local line, does = COMBAT.explain(st, tr)
@@ -321,7 +321,7 @@ P.t_world = {title = "WORLD", items = function()
 			if BM.try(WeatherSet, BM.weather) then notify("Weather " .. BM.weather + 1 .. " of 6") end
 		end},
 		cycle("Prefects and police", "st_smart", STREET.SMART, tostring), toggle("Smarter students", "st_people"), toggle("Crashes hurt", "st_crash"),
-		toggle("People can drag you out", "car_drag"), toggle("No 2AM pass-out", "no_forced_sleep"), toggle("Health regen", "health_regen"),
+		toggle("People can drag you out", "car_drag"), toggle("Friends ride along", "st_ride"), toggle("Dorm rooms open", "st_dorm"), toggle("No 2AM pass-out", "no_forced_sleep"), toggle("Health regen", "health_regen"),
 		toggle("Fast trouble cooldown", "fast_heat_decay")}
 end}
 P.t_cheats = {title = "CHEATS", items = P.cheats.items}
@@ -380,8 +380,18 @@ BM.DESC = {
 	["Heihachi Mishima"] = "Flick the stick, then attack: Wind God Fist, electric in the same instant. Stick back + attack: sweep. Hold attack: Demon Breath. Hold with the stick for more; see Combo practice.",
 	["Ryu"] = "Flick the stick, then attack: Hadouken, from a distance too. Flick and hold: Shoryuken. Stick back + attack: sweep. Hold attack: Focus Attack. Hold with the stick for more; see Combo practice.",
 	["Captain Falcon"] = "Flick the stick, then attack: Raptor Boost. Flick and hold: Falcon Kick. Stick back + attack: sweep. Hold attack: FALCON PUNCH. Hold with the stick for more; see Combo practice.",
+	["Mario"] = "Flick the stick, then attack: Fireball, from a distance too. Flick and hold: Super Jump Punch. Stick back + attack: Down Tilt. Hold attack: Forward Smash. With advanced targeting the right stick does the smash attacks; see Combo practice.",
 	["Combo system"] = "Tap, hold: launcher, then hit them in the air. Tap, tap, hold: finisher. Three taps, hold: stuns them. Attack right after a dodge with X: counter.",
-	["Auto combo"] = "Tap: every tap picks the best next move. Full: one tap does the whole combo while it keeps hitting. Stick back stops it.",
+	["Advanced targeting"] = "While you are locked on: Square light, Triangle heavy, Circle special (with the stick: other specials), X jump, and a flick of the right stick for a special. D-pad left or right switches it while locked on.",
+	["Lock-on button"] = "Tap or hold: tap the targeting button to stay locked on and tap again to let go, or hold it. Hold: only while you hold it. Press: every press switches it.",
+	["Dash attacks"] = "Locked on, an attack from up to 7 metres away makes Jimmy rush at that opponent first.",
+	["Long lock-on"] = "Jimmy stays on that opponent up to 25 metres away. Right stick left or right: the next one on that side (close up it is a special move). Click the right stick (Tab): the next one round.",
+	["Show its buttons"] = "The buttons at the bottom of the screen while you are locked on.",
+	["Auto combo"] = "One press: a single tap of attack does the whole combo. Tap: every tap does its next move. Stick back stops it.",
+	["Which combo"] = "What the auto combo does. Best: the right one for your style. A style without the one you picked does its best one.",
+	["Reverse grabs of adults"] = "Prefects, police or teachers grab you? X right then turns it around and puts them on the floor, before you are busted.",
+	["Friends ride along"] = "Your crew, and the friend you are out with, get into the car with you. Stop for a moment so they can.",
+	["Dorm rooms open"] = "Opens the rooms downstairs in the boys' dorm.",
 	["Combo practice"] = "An empty warehouse, an opponent who can take anything, and all combos of your style step by step.",
 	["Combo counter"] = "Hits, damage and rank on the left of the screen.",
 	["X to dodge"] = "With auto defence off: press X just as a punch, kick or grab comes. Already grabbed? X at once breaks free.",

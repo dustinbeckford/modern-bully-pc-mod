@@ -1041,7 +1041,7 @@ function WP.mapPage()
 	local mx, my = 0, 0
 	local ok, sx = try(GetStickValue, 16, 0)
 	local ok2, sy = try(GetStickValue, 17, 0)
-	if ok and sx and abs(sx) > 0.2 then mx = sx end
+	if ok and sx and abs(sx) > 0.2 then mx = -sx end -- the game counts left as positive
 	if ok2 and sy and abs(sy) > 0.2 then my = sy end
 	if IsButtonPressed(0, 0) or IsKeyPressed("LEFT") then mx = -1 end
 	if IsButtonPressed(1, 0) or IsKeyPressed("RIGHT") then mx = 1 end

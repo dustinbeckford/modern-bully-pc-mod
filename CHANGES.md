@@ -1,3 +1,17 @@
+## 3.1 (not released yet)
+
+- **Advanced targeting:** while locked on, Square is a light attack, Triangle heavy, Circle special and X a jump. Circle with the stick, or a flick of the right stick, gives other specials. D-pad left or right switches between this and vanilla targeting.
+- **Specials for every style:** Brawler, Boxer, Greaser, Bully, Jock, Dropout and Gary have them too, each with one of its own.
+- **Fighting jump:** X is a quick jump of its own, not the climbing hop. Use the stick to jump in, away or aside; attack in the air with Square (flying knee) or Triangle (jump kick).
+- **Lock-on like in a hack and slash game:** tap the target button to stay locked on to an opponent and tap again to let go, or hold it for as long as you want. "Lock-on button" in the menu chooses between Tap or hold, Hold and Press. The lock reaches 25 metres. Flick the right stick left or right for the next opponent, or click it (Tab on the keyboard). When somebody goes down, it moves on by itself.
+- **Dash attacks:** locked on, an attack from up to 7 metres away makes Jimmy rush at the opponent first.
+- **New fighting style: Mario,** with the damage of his moves in Smash Bros. Ultimate: Fireball, Super Jump Punch, Cape, and smash attacks on the right stick.
+- **One-press combo:** "Auto combo: One press" does a whole combo with a single press of Square, also when a hit misses. "Which combo" chooses it.
+- **Reverse grabs:** press X when a prefect, police officer, teacher or other adult grabs you, and they end up on the ground.
+- **Friends and crew ride along:** they take the free seats of your car and get out with you.
+- **Dorm rooms** downstairs in the boys' dorm are open.
+- **Fixed:** the stick was mirrored on the map page, in photo mode and when looking around in first person.
+
 ## 3.0
 
 Unzip, close Bully and run `INSTALL.bat`. The same steps update an older version.

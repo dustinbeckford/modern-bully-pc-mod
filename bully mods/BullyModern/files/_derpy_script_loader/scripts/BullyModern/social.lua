@@ -129,6 +129,7 @@ local function endOuting(text, good)
 	local o = T.out
 	T.out = nil
 	if not o then return end
+	STREET.guest(nil)
 	if yes(PedIsValid, o.ped) then
 		try(PedDismissAlly, gPlayer, o.ped)
 		try(PedClearObjectives, o.ped)
@@ -168,6 +169,7 @@ function SOCIAL.goOut(p, place, invited)
 		try(PedRecruitAlly, gPlayer, q)
 		local label = place[1] .. " with " .. p[2]
 		T.out = {p = p, ped = q, place = place, label = label, t = GetTimer(), invited = invited}
+		STREET.guest(q)
 		WP.set(label, place[2], place[3], place[4], 0)
 		UI.toast(p[2], "Let's go to the " .. place[1] .. "!", "phone")
 	end)
@@ -202,6 +204,34 @@ local function runOuting(now)
 	elseif d > 64 and now > (o.push or 0) then
 		o.push = now + 3000
 		try(PedMoveToObject, o.ped, gPlayer, 2, 2)
+	end
+end
+
+-- ============================================================ riding along: they sit down next to Jimmy, and talk on the way
+local RIDE = {"Nice car! Is it yours?", "Shotgun!", "Keep your eyes on the road, Hopkins.", "Can we put some music on?", "Slow down, will you?",
+	"Beats walking.", "Whatever you did at school today, I don't want to know.", "Turn left. No, the other left!", "Don't let the prefects see us.",
+	"We should do this more often."}
+function SOCIAL.rode(ped)
+	local ok, m = try(PedGetModelId, ped)
+	for _, p in ipairs(SOCIAL.PEOPLE) do
+		if ok and p[3] == m then
+			T.ride = {p = p, ped = ped, t = GetTimer() + 6000, way = 0}
+			if today(p, "ride") then change(p, 3) end
+			return
+		end
+	end
+end
+local function runRide(now)
+	local r = T.ride
+	if not r then return end
+	if not STREET.rides(r.ped) then T.ride = nil return end
+	r.way = r.way + STREET.speed / 3.6 * 0.5
+	if now > r.t and r.way > 80 then
+		r.t, r.way = now + math.random(35000, 60000), 0
+		local n = math.random(table.getn(RIDE))
+		if n == T.said then n = math.mod(n, table.getn(RIDE)) + 1 end
+		T.said = n
+		UI.toast(r.p[2], RIDE[n], "phone")
 	end
 end
 
@@ -268,6 +298,7 @@ function SOCIAL.update(now)
 	if now < T.t and T.t - now < 2000 then return end
 	T.t = now + 500
 	runOuting(now)
+	runRide(now)
 	invites(now)
 	quarrels(now)
 end

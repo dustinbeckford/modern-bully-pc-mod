@@ -41,15 +41,17 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Each part can be turned off, and distances can be in metres or feet.
 - **Objectives explained:** when a mission gives you an objective, the mod explains what to do in plain language and guides you to its marker. Pause and open **Objective** to read it again.
 - **Fast Travel:** 46 landmarks grouped by district, your waypoint, and locations you pin yourself.
-- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, or his original moves. All are made of the game's own fighters' moves.
-- **X to dodge:** with auto defence off, press X just as a punch or kick comes. It also dodges grabs. If you are already held, X in the first moment breaks you free, except from prefects and police.
+- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, Mario, or his original moves. All are made of the game's own fighters' moves.
+- **X to dodge:** with auto defence off, press X just as a punch or kick comes. It also dodges grabs. If you are already held, X in the first moment breaks you free. With "Reverse grabs of adults" on, prefects, police and other adults are thrown to the ground instead.
   - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack.
+  - **Lock-on:** tap the target button to stay on an opponent up to 25 metres away until you tap it again, or hold it ("Lock-on button" in the menu). Attacks from up to 7 metres away rush at them. A flick of the right stick goes to the next one on that side, a click of it (or Tab) to the next one round.
+  - **One-press combo:** set Auto combo to "One press" and choose the combo under "Which combo".
   - **Auto combo, combo guide and combo practice** are on the same menu page. In practice, D-pad Up (or the up arrow) shows you the combo.
   - Change the style in the menu. At the closet in the dorm, the menu opens right on that page.
   - It works in missions too (can be turned off), but not in lessons that wait for Jimmy's own moves.
   - The optional **Brawling Style** mod uses the same button. Use one or the other.
 - **Bribes:** hold **D-pad Up** (keyboard: **B**) next to a prefect or police officer while you are in trouble, or use the menu. The price rises with the trouble and with every bribe. They may refuse, which makes it worse. Once paid, they overlook small things for 45 seconds.
-- **Your own crew:** hold **D-pad Up** next to a student to recruit them, up to three at a time. Friends join for free, others want money, and those who can't stand you refuse. They follow you and fight whoever you fight. They go home when a mission starts.
+- **Your own crew:** hold **D-pad Up** next to a student to recruit them, up to three at a time. Friends join for free, others want money, and those who can't stand you refuse. They follow you and fight whoever you fight. They go home when a mission starts. They and friends ride along in your car.
 - **Smarter prefects and police** (Off / Smart / Hard): they see a bit further, block and dodge more, and tell each other where you were last seen. They are not told where you go next, so hiding and turning corners still works.
 - **Smarter students:** gang members help their own and defend themselves better. Some run when badly beaten.
 - **Weapons:** equip any weapon, refill ammo, or get all 14 weapons that can be stored at once.
@@ -140,6 +142,22 @@ The icon art and tools are in `icons\art` and `source\icon_tools`. No original g
 
 Built with Derpy's Script Loader, Ultimate ASI Loader, DXVK and ReShade. Thanks to their authors.
 
+## Advanced targeting
+
+Hold the target button (L2) to lock on. Bare-handed, with any style except Jimmy's original moves:
+
+| Button | Move |
+|---|---|
+| Square | Light attack |
+| Triangle | Heavy attack |
+| Circle | Special; with the left stick up, sideways or back: other specials |
+| Right stick, flicked in any direction | A special for each direction |
+| X | A short fighting jump: stick up jumps in, down jumps away, sideways jumps aside. In the air, Square is a flying knee that stuns and Triangle a jump kick that knocks down. When a blow is coming, X is a dodge |
+| D-pad left or right | Switch to vanilla targeting and back |
+
+- Light and heavy make the combos below: tap = Square, hold = Triangle.
+- To talk to people you are locked on to, switch to vanilla targeting. In missions, people who aren't fighting keep the normal controls.
+
 ## Combo system
 
 Works with every fighting style except Jimmy's original moves. Tap = tap Square, hold = hold Square.
@@ -199,3 +217,15 @@ As with Kazuya, the movements are the closest ones Bully's own fighters have.
 | Stick sideways + hold | Spinning Sidekick | Otoko Geri | Tatsumaki Senpukyaku | Roundhouse |
 
 The Hadouken hits from up to eleven metres.
+
+**Mario** is modelled on Smash Bros. Ultimate too ([frame data](https://ultimateframedata.com/mario)):
+
+| Move | Input | With advanced targeting |
+|---|---|---|
+| Fireball, up to eleven metres | Flick, then Square | Circle |
+| Super Jump Punch: can't be hurt at the start | Flick, then hold | Up + Circle |
+| Cape: stuns | Stick sideways + hold | Sideways + Circle |
+| Forward Smash | Hold Square | Triangle, or right stick left/right |
+| Up Smash | Stick back + hold | Right stick up |
+| Down Smash | Stick up + hold | Back + Circle, or right stick down |
+| Down Tilt | Stick back + Square | Back + Square |
