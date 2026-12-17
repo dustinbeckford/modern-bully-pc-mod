@@ -26,6 +26,7 @@ local PAGES = {
 		{"Field of view", "fov", 0, {0, 60, 65, 70, 75, 80, 85, 90, 95, 100, 110}, function(v) return v == 0 and "Default" or tostring(v) end},
 		{"First person FOV", "fp_fov", 85, {70, 75, 80, 85, 90, 95, 100, 110}, plain},
 		{"First person: hide body", "fp_hide_body", false},
+		{"First person: head movement", "fp_head", "Steady", {"Steady", "Natural"}, plain},
 		{"Cinematic letterbox", "letterbox", false},
 		{"Modern HUD", "show_hud", true},
 		{"24-hour clock", "hud_24h", false},

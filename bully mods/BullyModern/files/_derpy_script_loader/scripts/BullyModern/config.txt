@@ -29,6 +29,7 @@ hud_y 0.02
 [FIRST PERSON]
 fp_key V                     # keyboard toggle in free roam (also in the phone menu and pause panel)
 fp_fov 85                    # field of view while in first person
+fp_head Steady                # Steady or Natural: how much of every step is felt in first person
 fp_hide_body false           # true = make Jimmy invisible in first person (also hides held weapons)
 
 [CONTROLLER]

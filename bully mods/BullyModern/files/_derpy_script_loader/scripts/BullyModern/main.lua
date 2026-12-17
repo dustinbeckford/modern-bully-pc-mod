@@ -81,6 +81,7 @@ DEFAULTS = {
 	first_person = false,
 	fp_fov = cfgNum("fp_fov", 85),
 	fp_hide_body = cfgBool("fp_hide_body", false),
+	fp_head = cfgStr("fp_head", "Steady"),
 	fp_key = cfgStr("fp_key", "V"),
 	-- waypoints and objectives
 	wp_hud = cfgBool("wp_hud", true),
@@ -282,7 +283,7 @@ end
 
 local gFovApplied = false
 local function updateFov()
-	if FP and FP.active then return end -- first person manages its own FOV
+	if FPV and FPV.on() then return end -- first person manages its own FOV
 	if PHOTO.on() then return end
 	if S.fov and S.fov > 0 then
 		if inFreeRoam() then
@@ -300,7 +301,7 @@ end
 local function updateSticks()
 	local sens, dz = S.cam_sens, S.deadzone
 	if sens == 1.0 and not S.invert_y and dz == 0 then return end
-	if gMenuOpen or COMBAT.advanced() then return end
+	if gMenuOpen or COMBAT.advanced() or FPV.on() then return end -- first person uses these settings itself
 	local ok, using = try(IsUsingJoystick, 0)
 	if ok and not using then return end
 	if dz > 0 then
@@ -330,87 +331,44 @@ local function updateSticks()
 	end
 end
 
--- ============================================================ first person camera (experimental)
--- The camera sits just in front of Jimmy's head and looks where he faces. Right stick / mouse
--- adds free-look while standing still; once he moves the view eases back to straight ahead.
-FP = {active = false, yawOff = 0, pitch = 0, last = 0}
-
-local function fpSuspended()
-	if not SystemIsReady() or AreaIsLoading() or IsGamePaused() then return true end
-	local ok, cut = try(GetCutsceneRunning)
-	if ok and cut and cut ~= 0 then return true end
-	return false
-end
-
-local function fpStop()
-	if FP.active then
-		FP.active = false
-		try(CameraReturnToPlayer)
-		try(CameraDefaultFOV)
-		if FP.hidden then try(PedSetAlpha, gPlayer, 255, true) end
-		FP.hidden = nil
-	end
-end
-
+-- ============================================================ first person (fpv.lua, the same file as on the Vita)
+LoadScript("fpv.lua")
+FPS = {} -- its settings, from ours
+FPA = {busyT = 0, aimT = 0}
+-- weapons the game aims with a view of its own
+FPA.own = {[303] = true, [306] = true, [305] = true, [396] = true, [307] = true, [328] = true, [326] = true, [321] = true, [309] = true, [394] = true,
+	[312] = true, [313] = true, [301] = true, [349] = true, [320] = true, [399] = true, [325] = true}
+function FPA.yes(f, ...) local ok, v = try(f, unpack(arg)) return ok and v and v ~= 0 end
+function FPA.stick(id) local ok, v = try(GetStickValue, id, 0) return ok and type(v) == "number" and v or 0 end
+function FPA.any(list) for _, b in ipairs(list) do if FPA.yes(IsButtonPressed, b, 0) then return true end end end
+function FPA.keys() for _, k in ipairs({"W", "A", "S", "D"}) do if FPA.yes(IsKeyPressed, k) then return true end end end
+FPV.start({S = FPS, me = function() return gPlayer end, look = function() return FPA.stick(18), FPA.stick(19) end, -- left and up are positive
+	mouse = function()
+		local ok, x, y = try(GetMouseInput)
+		if ok and type(x) == "number" and type(y) == "number" then return x, y end
+	end,
+	walking = function() return math.abs(FPA.stick(16)) + math.abs(FPA.stick(17)) > 0.25 or FPA.keys() end,
+	riding = function() return FPA.yes(PlayerIsInAnyVehicle) end,
+	target = function() if LOCK.kept() or FPA.yes(IsButtonPressed, 10, 0) then return LOCK.target() end end,
+	frozen = function() return gMenuOpen end,
+	busy = function()
+		if FPA.any({6, 7, 8, 9, 12, 13}) or COMBAT.advanced() then FPA.busyT = GetTimer() + 700 end
+		return GetTimer() < FPA.busyT and FPA.busyT - GetTimer() < 2000
+	end,
+	away = function()
+		if not SystemIsReady() or AreaIsLoading() or IsGamePaused() or PHOTO.on() or FPA.yes(GetCutsceneRunning) or FPA.yes(MinigameIsActive) then return true end
+		local ok, w = try(PedGetWeapon, gPlayer)
+		if ok and FPA.own[w or -1] and FPA.any({10, 11, 12, 13}) then FPA.aimT = GetTimer() + 250 end
+		return GetTimer() < FPA.aimT and FPA.aimT - GetTimer() < 1000
+	end})
 local function fpUpdate()
-	if not S.first_person or fpSuspended() then
-		fpStop()
-		return
-	end
-	local now = GetTimer()
-	local dt = (now - FP.last) / 1000
-	FP.last = now
-	if dt <= 0 or dt > 0.1 then dt = 0.016 end
-	if not FP.active then
-		FP.active, FP.yawOff, FP.pitch = true, 0, 0
-		try(CameraSetFOV, S.fp_fov)
-	end
-	if FP.hidden ~= S.fp_hide_body then
-		FP.hidden = S.fp_hide_body
-		try(PedSetAlpha, gPlayer, S.fp_hide_body and 0 or 255, true)
-	end
-
-	-- look input: right stick + mouse
-	local lookX, lookY = 0, 0
-	local ok, rx = try(GetStickValue, 18, 0)
-	local ok2, ry = try(GetStickValue, 19, 0)
-	if ok and rx and math.abs(rx) > 0.15 then lookX = -rx end -- the game counts left and up as positive
-	if ok2 and ry and math.abs(ry) > 0.15 then lookY = -ry end
-	local okm, mx, my = try(GetMouseInput)
-	if okm and mx then lookX = lookX + mx * 0.02 end
-	if okm and my then lookY = lookY + my * 0.02 end
-	if S.invert_y then lookY = -lookY end
-	local speed = 2.2 * S.cam_sens
-	FP.yawOff = clamp(FP.yawOff - lookX * speed * dt, -1.6, 1.6)
-	FP.pitch = clamp(FP.pitch - lookY * speed * dt, -1.0, 1.0)
-
-	-- moving (or riding): ease free-look back to straight ahead
-	local moving = PlayerIsInAnyVehicle()
-	local ok3, lx = try(GetStickValue, 16, 0)
-	local ok4, ly = try(GetStickValue, 17, 0)
-	if (ok3 and lx and math.abs(lx) > 0.3) or (ok4 and ly and math.abs(ly) > 0.3)
-		or IsKeyPressed("W") or IsKeyPressed("A") or IsKeyPressed("S") or IsKeyPressed("D") then
-		moving = true
-	end
-	if moving then
-		FP.yawOff = FP.yawOff * math.max(0, 1 - dt * 4)
-	end
-
-	local yaw = PedGetHeading(gPlayer) + FP.yawOff
-	local fx, fy = -math.sin(yaw), math.cos(yaw)
-	local hx, hy, hz = PedGetHeadPos(gPlayer)
-	if not hx then
-		local px, py, pz = PlayerGetPosXYZ()
-		hx, hy, hz = px, py, pz + 1.55
-	end
-	local cx, cy, cz = hx + fx * 0.18, hy + fy * 0.18, hz + 0.06
-	local cp = math.cos(FP.pitch)
-	CameraSetXYZ(cx, cy, cz, cx + fx * cp * 5, cy + fy * cp * 5, cz + math.sin(FP.pitch) * 5)
+	FPS.fp, FPS.fp_fov, FPS.fp_speed, FPS.fp_invert, FPS.fp_head, FPS.fp_body = S.first_person, S.fp_fov, S.cam_sens, S.invert_y, S.fp_head, not S.fp_hide_body
+	FPV.update(GetTimer())
 end
 
 local function setFirstPerson(on)
 	storeSetting("first_person", on)
-	if not on then fpStop() end
+	if not on then FPV.stop() end
 	if on then notify("First person ON  (" .. S.fp_key .. " to toggle)") else notify("First person OFF") end
 end
 
@@ -1457,9 +1415,9 @@ PAGES.graphics = {title = "GRAPHICS", items = function()
 		end},
 		{label = "First person", value = function() return onOff(S.first_person) end,
 			run = function() setFirstPerson(not S.first_person) end},
-		cycleItem("First person FOV", "fp_fov", {70, 75, 80, 85, 90, 95, 100, 110}, function(v) return tostring(v) end,
-			function() if FP.active then try(CameraSetFOV, S.fp_fov) end end),
+		cycleItem("First person FOV", "fp_fov", {70, 75, 80, 85, 90, 95, 100, 110}, function(v) return tostring(v) end),
 		toggleItem("First person: hide body", "fp_hide_body"),
+		cycleItem("First person: head movement", "fp_head", FPV.HEADS, function(v) return v end),
 		toggleItem("Cinematic letterbox", "letterbox", applyLetterbox),
 		toggleItem("Modern HUD", "show_hud"),
 		toggleItem("24-hour clock", "hud_24h"),
@@ -1996,7 +1954,7 @@ function main()
 		if not okfp then
 			PrintError("BullyModern first person: " .. tostring(errfp))
 			storeSetting("first_person", false)
-			fpStop()
+			FPV.stop()
 		end
 		guard("HUD", drawHud)
 		guard("speedometer", BM.drawSpeedo)

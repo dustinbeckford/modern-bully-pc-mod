@@ -1,5 +1,6 @@
 ## 3.2 (not released yet)
 
+- **First person, made again.** The right stick or the mouse looks, all the way round, and the left stick walks where you look, also sideways and back. Before, the view was tied to the way Jimmy faced, so walking sideways made it spin and it sprang back by itself. He turns with the view when he stands, the steps no longer shake the picture, it follows whoever you are locked on to, looks ahead while driving, and leaves the slingshot and camera their own view.
 - **Street races:** seven courses against the clock, with bronze, silver and gold for cars and for bikes. There are no opponents: you race the time.
 - **Drift scoring:** points whenever a car goes sideways, up to five times as much for long drifts, and a 60-second drift run. A crash loses the points.
 - **Make your own style:** choose three taps, a heavy move and six specials from 17 moves. It is in the list of styles as "My style".

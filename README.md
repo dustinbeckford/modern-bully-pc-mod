@@ -70,7 +70,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 - **Money:** give yourself money, or multiply what you earn (x2 to x10).
 - **Time:** skip time, freeze the clock.
 - **Graphics:** FOV, display mode (fullscreen / windowed / borderless), letterbox, HUD clock.
-- **First person** (toggle with **V**): adjustable FOV, hide body.
+- **First person** (toggle with **V**): right stick or mouse to look, left stick to walk where you look. Adjustable FOV, steady or natural head movement, hide body.
 - **Gameplay:** health regen, faster trouble cooldown, no 2 AM pass-out.
 - **Unlock everything** (Gameplay, off by default): gives you the weapons, clothes and outfits. Turning it off removes only what it added.
   - Missions, chapters and fighting moves are not changed.
