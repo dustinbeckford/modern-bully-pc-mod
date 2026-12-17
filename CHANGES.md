@@ -1,4 +1,6 @@
-## 3.0 (not released yet)
+## 3.0
+
+Unzip, close Bully and run `INSTALL.bat`. The same steps update an older version.
 
 - **New fighting style: Mishima (Kazuya).** Wind God Fist, the electric version, juggles, sweeps and more, with the stick and Square. The list is in the README.
 - **Combos work while locked on:** Jimmy steps in when the opponent is just out of reach, and a move the game pushes aside is tried again.
@@ -19,7 +21,6 @@
 - **Replay missions** you have finished. Save your game first.
 - **Photo mode.**
 - **Fixed:** the speedometer always showed a vehicle as undamaged.
-
 - **Fighting styles:** Brawler from the start, plus Boxer, Greaser, Bully, Jock, Dropout, Gary and Jimmy's original moves. Tap Square for a combo, hold it for a heavy move. Change the style in the menu or at the closet.
 - **Cars:** Jimmy brakes and switches the engine off before getting out. "Drive nearest vehicle" gets the driver out first. New: car power (x1 to x3) and unstick car.
 - **Bribes and crew:** hold D-pad Up (or B) to pay off prefects and police, or to recruit up to three students who fight for you.
