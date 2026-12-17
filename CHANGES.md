@@ -1,7 +1,23 @@
-## 2.1 (not released yet)
+## 3.0 (not released yet)
+
+- **New fighting style: Mishima (Kazuya).** Wind God Fist, the electric version, juggles, sweeps and more, with the stick and Square. The list is in the README.
+- **Combos work while locked on:** Jimmy steps in when the opponent is just out of reach, and a move the game pushes aside is tried again.
+- **X to dodge:** with auto defence off, press X just as a punch or kick comes. On by default.
+- **New menu:** eight tabs, an explanation for every entry, message cards, and a choice of colour and font. L1/R1 (Q/E) changes tabs.
+- **Garage:** own up to twelve vehicles. They stay where you park them and keep their paint and tuning.
+- **Friends:** messages, presents, hanging out, invitations, help in fights, going steady.
+- **Fight club** with ten ranks, survival waves and fights for money.
+- **Courier deliveries, daily challenges, levels, perks and statistics.**
+- **Replay missions** you have finished. Save your game first.
+- **Photo mode.**
+- **Fixed:** the speedometer always showed a vehicle as undamaged.
 
 - **Fighting styles:** Brawler from the start, plus Boxer, Greaser, Bully, Jock, Dropout, Gary and Jimmy's original moves. Tap Square for a combo, hold it for a heavy move. Change the style in the menu or at the closet.
 - **Cars:** Jimmy brakes and switches the engine off before getting out. "Drive nearest vehicle" gets the driver out first. New: car power (x1 to x3) and unstick car.
+- **Bribes and crew:** hold D-pad Up (or B) to pay off prefects and police, or to recruit up to three students who fight for you.
+- **Smarter people:** prefects and police share where you were last seen and fight better (Off / Smart / Hard). Gang members help each other.
+- **Auto defence** cheat: dodge or parry punches and kicks by itself.
+- **Tuning and paint** for whatever you drive, a **speedometer**, crash damage, people who fall when hit, and realistic car weight.
 - **Give all weapons:** all 14 weapons that can be stored, with ammo.
 - **Simpler minimap** that comes up when there is somewhere to go.
 - **Fixed:** PlayStation button icons.

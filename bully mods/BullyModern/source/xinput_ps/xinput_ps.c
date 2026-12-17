@@ -794,6 +794,33 @@ static void bully_iat_guard(void)
 	}
 }
 
+/* ---------------------------------------------------------------- car tuning
+ * main.lua writes what it wants into [car] of pad_settings.ini; the numbers go into the game's handling table. */
+#define TUNE_TABLE (0x00C2DED0u + 0x14u)
+#include "tune.h"
+static int g_tune[6] = {0, 100, 100, 100, 100, 100}, g_weight;
+static void tune_read(const char *path)
+{
+	static const char *key[6] = {"row", "top", "power", "grip", "brakes", "steer"};
+	int i, v[6];
+	for (i = 0; i < 6; i++) v[i] = GetPrivateProfileIntA("car", key[i], i ? 100 : 0, path);
+	if (g_tune[0] && g_tune[0] != v[0]) tune_set(g_tune[0], 100, 100, 100, 100, 100);
+	if (v[0] && memcmp(v, g_tune, sizeof(v)) != 0)
+		plog("car tuning: row %d, top %d%%, power %d%%, grip %d%%, brakes %d%%, steering %d%% - %s",
+			v[0], v[1], v[2], v[3], v[4], v[5], tune_set(v[0], v[1], v[2], v[3], v[4], v[5]) ? "done" : "table not recognised");
+	memcpy(g_tune, v, sizeof(v));
+	g_weight = GetPrivateProfileIntA("car", "weight", 0, path);
+}
+/* as soon as the game has filled the table, long before the first car */
+static void tune_weights(void)
+{
+	static int done, seen;
+	if (done || !g_weight || !tune_row(61) || !tune_row(65)) return;
+	if (++seen < 2) return; /* not while the game is still reading the file */
+	if (tune_weight(61, 300) && tune_weight(65, 400)) plog("car weights: sedans and police car set");
+	done = 1;
+}
+
 /* ---------------------------------------------------------------- settings file */
 static void settings_poll(void)
 {
@@ -813,6 +840,7 @@ static void settings_poll(void)
 	if (haveLast && CompareFileTime(&fa.ftLastWriteTime, &last) == 0) return;
 	last = fa.ftLastWriteTime;
 	haveLast = 1;
+	tune_read(path);
 	InterlockedExchange(&g_cfgVib, GetPrivateProfileIntA("pad", "vibration", 100, path));
 	InterlockedExchange(&g_cfgR, GetPrivateProfileIntA("pad", "light_r", 0, path) & 255);
 	InterlockedExchange(&g_cfgG, GetPrivateProfileIntA("pad", "light_g", 40, path) & 255);
@@ -952,7 +980,7 @@ static void bully_hotplug_loop(void)
 	}
 	while (g_running || !g_started) {
 		void *di = *(void * volatile *)(BULLY_DI_OWNER + 0x24);
-		{ static DWORD lg; if (GetTickCount() - lg > 1000) { lg = GetTickCount(); bully_iat_guard(); settings_poll(); } }
+		{ static DWORD lg; if (GetTickCount() - lg > 1000) { lg = GetTickCount(); bully_iat_guard(); settings_poll(); tune_weights(); } }
 		if (!di) { diSeen = 0; Sleep(250); continue; }
 		if (!diSeen) diSeen = GetTickCount();
 		/* give the game's own startup enumeration time to finish first */

@@ -1018,8 +1018,10 @@ local function drawMap()
 	DrawRectangle(mx - 0.001 / asp, my - 0.018, 0.002 / asp, 0.036, 255, 220, 90, 255)
 	if near then text(near[1], mx, my - 0.050, 0.95, 255, 220, 90) end
 
-	DrawRectangle(MAP.x, MAP.y - 0.045, MAP.w, 0.045, 40, 120, 230, 240)
-	text("MAP", 0.5, MAP.y - 0.038, 1.0, 255, 255, 255)
+	DrawRectangle(MAP.x, MAP.y - 0.045, MAP.w, 0.045, 12, 15, 22, 240)
+	local ar, ag, ab = UI.accent()
+	DrawRectangle(MAP.x, MAP.y - 0.003, MAP.w, 0.003, ar, ag, ab, 255)
+	UI.text("MAP", MAP.x + 0.014, MAP.y - 0.038, 1.1, "L", ar, ag, ab)
 	DrawRectangle(MAP.x, MAP.y + MAP.h, MAP.w, 0.040, 12, 14, 20, 240)
 	local hint = "Arrows move   PgUp/PgDn zoom   Enter set waypoint   Delete clear   Backspace back"
 	if BM.usingPad() then

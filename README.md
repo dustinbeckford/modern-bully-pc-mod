@@ -19,7 +19,21 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 **In-game mod menu**
 - **Opening it:** in free roam, hold **D-pad Down** or press **F7**. While the game is paused, the same opens the "Modern Settings" panel.
 - **In the main menu too:** on the title screen, press **F7** or hold **D-pad Down** to change graphics, controller, gameplay and cheat settings before you load a game.
-- **Navigation:** Up/Down to move, **Cross** to select, **Circle** to go back, Left/Right to change values, L1/R1 to jump a page. Long lists scroll.
+- **Eight tabs:** Map, Friends, Activities, Garage, Jimmy, World, Cheats, Settings. Every entry is explained on the right. Choose the colour and font under Settings.
+- **Navigation:** Up/Down to move, **Cross** to select, **Circle** to go back, Left/Right to change values, **L1/R1** (Q/E) to change tabs, L2/R2 (PgUp/PgDn) to jump a page.
+- **Garage:** make any bike, scooter or car your own (get in, then Garage > Make this vehicle mine), or buy one.
+  - It stays where you leave it, with its paint and its own tuning, and is there again after you save and load.
+  - Have it brought to you, get a waypoint to it, or sell it. You start with four spaces and can rent up to twelve.
+- **Friends:** 16 people from the school and the town, each with a friendship level.
+  - Write to them, give presents (everybody has a favourite), or hang out together somewhere. They also invite you by themselves.
+  - Friends fight at your side when you ask. If somebody likes you a lot, you can go steady, which brings extra XP. Hitting a friend costs friendship.
+- **Fight club:** ten ranks up to the champion, survival waves and fights for money, in the warehouse in Blue Skies. Start from the menu. Fists only, no prefects, and a lost fight never ends in the infirmary.
+- **Courier deliveries:** bring a package across town in time. Every delivery in a row pays more and leaves less time.
+- **Replay missions:** play any finished mission again. **Save your game first:** the mission runs for real in the game you are in.
+- **Levels and perks:** missions, fights, deliveries, challenges and friends bring XP. Each level is a point for one of eight perks, such as stronger punches, faster healing or a bigger crew.
+- **Daily challenges** (three a day) and **statistics**.
+- **Photo mode:** fly the camera around Jimmy, with zoom, time of day, weather and colour looks.
+- Garage, friends, levels and challenges belong to the save you are playing, and are kept when you save the game.
 - **Map and waypoints:**
   - Full map with roads and named landmarks. Put a waypoint anywhere, or choose a landmark, a mission start or one of your pins.
   - The route follows real roads and paths, with turn-by-turn directions and distance.
@@ -27,13 +41,21 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Each part can be turned off, and distances can be in metres or feet.
 - **Objectives explained:** when a mission gives you an objective, the mod explains what to do in plain language and guides you to its marker. Pause and open **Objective** to read it again.
 - **Fast Travel:** 46 landmarks grouped by district, your waypoint, and locations you pin yourself.
-- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, or his original moves. All are made of the game's own fighters' moves.
+- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), or his original moves. All are made of the game's own fighters' moves.
+- **X to dodge:** with auto defence off, press X just as a punch or kick comes.
   - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack (except as the Boxer).
   - Change the style in the menu. At the closet in the dorm, the menu opens right on that page.
   - It works in missions too (can be turned off), but not in lessons that wait for Jimmy's own moves.
   - The optional **Brawling Style** mod uses the same button. Use one or the other.
+- **Bribes:** hold **D-pad Up** (keyboard: **B**) next to a prefect or police officer while you are in trouble, or use the menu. The price rises with the trouble and with every bribe. They may refuse, which makes it worse. Once paid, they overlook small things for 45 seconds.
+- **Your own crew:** hold **D-pad Up** next to a student to recruit them, up to three at a time. Friends join for free, others want money, and those who can't stand you refuse. They follow you and fight whoever you fight. They go home when a mission starts.
+- **Smarter prefects and police** (Off / Smart / Hard): they see a bit further, block and dodge more, and tell each other where you were last seen. They are not told where you go next, so hiding and turning corners still works.
+- **Smarter students:** gang members help their own and defend themselves better. Some run when badly beaten.
 - **Weapons:** equip any weapon, refill ammo, or get all 14 weapons that can be stored at once.
 - **Vehicles:** spawn and drive cars (police SUV, taxi, limo, sedans, trucks, bulldozer, go-kart, mower), drive the nearest vehicle (its driver gets out first), get out, car power (x1 to x3), unstick car. Jimmy brakes and switches the engine off before he gets out.
+- **Tuning and paint:** top speed, engine, grip, brakes and steering, with Street, Sport, Race and Drift setups, and 11 colours. It changes the game's own handling of the kind of vehicle you are driving, and puts it back when you get out.
+- **Speedometer** in km/h or mph, with the state of the vehicle.
+- **Collisions:** crashes hurt Jimmy (never fatally), and people hit by the car fall over. Sedans and the police SUV get a realistic weight, so bikes and small things no longer stop them.
 - **Take any car with Triangle:** press Triangle next to a car, parked or in traffic, and Jimmy takes it.
   - He walks to the door, pulls the driver out, holds them and pushes them away. Most drivers run; some fight back, the police always do. You get some trouble for it.
   - Press Triangle again to get out, beside the door.
@@ -49,7 +71,8 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Missions, chapters and fighting moves are not changed.
   - The wardrobe has a size limit in the game, so a few clothes may be left out.
   - Complete outfits may stay listed in the wardrobe after you turn it off.
-- **Cheats (all off by default):** super jump (adjustable height), 1-hit KO, never wanted, unlimited health, unlimited ammo, infinite sprint.
+- **Cheats (all off by default):** super jump (adjustable height), 1-hit KO, never wanted, unlimited health, unlimited ammo, infinite sprint, auto defence.
+  - **Auto defence** (Off / Dodge / Parry / Both): Jimmy steps out of the way of punches and kicks, or breaks the attack and hits back. It is off in lessons, boxing and wrestling, and does not notice attackers with a weapon in their hands.
 
 **Graphics (optional)**
 - **Launcher** (`run_launcher.bat`, needs Python 3): resolution, display mode, vsync, FPS limit, AA, shadows and more.
@@ -115,3 +138,23 @@ The icon art and tools are in `icons\art` and `source\icon_tools`. No original g
 ## Credits
 
 Built with Derpy's Script Loader, Ultimate ASI Loader, DXVK and ReShade. Thanks to their authors.
+
+## Mishima (Kazuya) moves
+
+**Mishima (Kazuya)** has more moves. They use the left stick, with inputs, strength and the electric's rules modelled on his
+moveset in Smash Bros. Ultimate. The movements are the closest ones Bully's own fighters have.
+
+| Input | Move |
+|---|---|
+| Square, Square, Square | Flash punch combo |
+| Flick the stick up or sideways, then Square | Wind God Fist: launches them |
+| Flick and Square in the same instant | Electric Wind God Fist: stronger, goes through a guard, Jimmy can't be hurt until it lands |
+| Square while they are in the air | Up to three more hits |
+| Flick, then hold Square | Spinning Demon: sweep, then a hook |
+| Stick back + Square | Sweep |
+| Stick back + hold Square | Tombstone Crusher: launches them |
+| Hold Square | Demon God Fist: stuns them |
+| Stick up + hold Square | Splits kick |
+| Stick sideways + hold Square | Flash Tornado kick |
+
+Extra damage below 30% health (rage). In missions nobody is launched or tripped, because some of them wait for certain hits.

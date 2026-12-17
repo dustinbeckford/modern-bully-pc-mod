@@ -64,14 +64,34 @@ car_drag true                # people who are after you can pull you out of a ca
 car_anim true                # play the getting in/out animation
 car_power 1                  # faster acceleration for the car you drive: 1 / 1.5 / 2 / 3
 
+[STREET]
+st_talk true                 # hold D-pad Up (or the key below): bribe a prefect or policeman, recruit a student, send your crew
+st_key B
+st_smart Smart               # prefects and police: Off / Smart / Hard
+st_people true               # students help their friends, defend themselves better and run when badly beaten
+st_speedo km/h               # speedometer: km/h / mph / Off
+st_crash true                # crashes hurt, and people you drive into fall over
+st_weight true               # sedans and the police SUV weigh what cars weigh (their own 400 kg is less than a moped's); after a restart
+t_top 1                      # tuning of whatever you drive, 1 = as it is: top speed
+t_acc 1                      # engine
+t_grip 1                     # grip
+t_brake 1                    # brakes
+t_steer 1                    # steering
+
+[MENU]
+ui_accent Gold                # Gold / Cyber yellow / Pink / Cyan / Green / Red / Blue
+ui_font Bahnschrift            # Bahnschrift / Segoe UI Semibold / Arial
+
 [FIGHTING]
-fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Jimmy (original)
+fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Mishima (Kazuya) / Jimmy (original)
 fight_missions true          # fighting styles work in missions too (never in lessons that wait for Jimmy's own moves)
 
 [CHEATS]
 super_jump false           # much higher jumps (no fall damage on landing)
 super_jump_ms 550          # jump height: how long gravity stays off after take-off (300 low ... 1200 moon)
 one_hit_ko false           # anyone you hit goes down in one hit
+st_guard Off               # auto defence against punches and kicks: Off / Dodge / Parry / Both
+st_dodge true              # with auto defence off: press X just as a blow comes to dodge it
 never_wanted false         # trouble meter stays at zero
 god_mode false             # unlimited health (invulnerable)
 infinite_ammo false        # ranged weapons never run out

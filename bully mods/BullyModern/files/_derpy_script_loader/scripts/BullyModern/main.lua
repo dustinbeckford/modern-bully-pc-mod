@@ -77,6 +77,23 @@ DEFAULTS = {
 	wp_minimap = cfgStr("wp_minimap", "Auto"),       -- Auto (with somewhere to go) / Always / Off
 	wp_units = cfgStr("wp_units", "Metres"),         -- Metres / Feet
 	wp_objectives = cfgBool("wp_objectives", true),  -- guide to the current mission's marker
+	-- street life, speedometer and car tuning (street.lua)
+	st_talk = cfgBool("st_talk", true),
+	st_key = cfgStr("st_key", "B"),
+	st_guard = cfgStr("st_guard", "Off"),         -- Off / Dodge / Parry / Both
+	st_dodge = cfgBool("st_dodge", true),         -- with that off: Cross dodges a blow that is coming
+	st_smart = cfgStr("st_smart", "Smart"),       -- Off / Smart / Hard
+	st_people = cfgBool("st_people", true),
+	st_crash = cfgBool("st_crash", true),
+	st_weight = cfgBool("st_weight", true),
+	st_speedo = cfgStr("st_speedo", "km/h"),      -- km/h / mph / Off
+	t_top = cfgNum("t_top", 1),
+	t_acc = cfgNum("t_acc", 1),
+	t_grip = cfgNum("t_grip", 1),
+	t_brake = cfgNum("t_brake", 1),
+	t_steer = cfgNum("t_steer", 1),
+	ui_accent = cfgStr("ui_accent", "Gold"),
+	ui_font = cfgStr("ui_font", "Bahnschrift"),
 	wp_explain = string.find(cfgStr("wp_explain", "When new"), "^When") and "When new" or cfgStr("wp_explain", "When new"),   -- When new / Always / Off
 }
 LAUNCHER_REV = cfgNum("launcher_rev", 0)
@@ -144,6 +161,7 @@ end
 local function storeSetting(k, v)
 	gMirror = true
 	S[k] = v
+	if GARAGE and GARAGE.owns(k) then return end -- the tuning of one of his own vehicles is kept with it
 	if gSave then
 		gSave.settings = gSave.settings or {}
 		gSave.settings[k] = v
@@ -184,7 +202,7 @@ local function onOff(b)
 	return "Off"
 end
 local function notify(text)
-	gToast = {text = text, t = GetTimer()}
+	UI.toast(text)
 end
 local function inFreeRoam()
 	if not SystemIsReady() or AreaIsLoading() then return false end
@@ -230,22 +248,13 @@ local function formatClock(h, m)
 end
 
 local function drawHud()
-	if not S.show_hud or gMenuOpen or AreaIsLoading() then return end
+	if not S.show_hud or gMenuOpen or AreaIsLoading() or PHOTO.on() then return end
 	local h, m = ClockGet()
 	local money = PlayerGetMoney() or 0
 	local line = formatClock(h or 0, m or 0) .. "   $" .. string.format("%.2f", money / 100)
 	local ok, p = try(ClockIsPaused)
 	if ok and p then line = line .. "  ||" end
 	text(line, S.hud_x, S.hud_y, S.hud_scale, 255, 255, 255, 220)
-end
-
-local function drawToast()
-	if not gToast then return end
-	local age = GetTimer() - gToast.t
-	if age > 2500 then gToast = nil return end
-	local a = 255
-	if age > 2000 then a = 255 * (2500 - age) / 500 end
-	text(gToast.text, 0.5, 0.86, 1.0, 255, 230, 120, a)
 end
 
 -- ============================================================ graphics features
@@ -261,6 +270,7 @@ end
 local gFovApplied = false
 local function updateFov()
 	if FP and FP.active then return end -- first person manages its own FOV
+	if PHOTO.on() then return end
 	if S.fov and S.fov > 0 then
 		if inFreeRoam() then
 			try(CameraSetFOV, S.fov)
@@ -456,9 +466,10 @@ local function updateSystems(now)
 		if fighting then gLastHit = now end
 	end
 
-	if S.health_regen and not MissionActive() and hp > 0 then
+	if S.health_regen and not MissionActive() and not BM.busy and hp > 0 then
+		local heal = 1 - 0.25 * LIFE.perk("heal")
 		local cap = math.floor(PedGetMaxHealth(gPlayer) * S.regen_cap)
-		if hp < cap and now - gLastHit > S.regen_delay and now - gLastRegen > S.regen_interval then
+		if hp < cap and now - gLastHit > S.regen_delay * heal and now - gLastRegen > S.regen_interval * heal then
 			PlayerSetHealth(hp + 1)
 			gLastHp = hp + 1
 			gLastRegen = now
@@ -525,10 +536,11 @@ local function updateSuperJump(now)
 end
 
 local function updateOneHitKO(now)
-	if S.one_hit_ko ~= CHEAT.ko or (S.one_hit_ko and now - CHEAT.koApplied > 3000) then
-		CHEAT.ko = S.one_hit_ko
+	local want = S.one_hit_ko and 100 or LIFE.damage()
+	if want ~= CHEAT.ko or (want > 1 and now - CHEAT.koApplied > 3000) then
+		CHEAT.ko = want
 		CHEAT.koApplied = now
-		try(PedSetDamageGivenMultiplier, gPlayer, 2, S.one_hit_ko and 100 or 1)
+		try(PedSetDamageGivenMultiplier, gPlayer, 2, want)
 	end
 	if not S.one_hit_ko then
 		CHEAT.hp = {}
@@ -622,9 +634,9 @@ local function updateMoney(now)
 	if not ok or type(m) ~= "number" or now - (MONEY.t or 0) > 1000 then MONEY.last = nil end
 	MONEY.t = now
 	if not ok or type(m) ~= "number" then return end
-	local mult = S.money_mult or 1
+	local mult = (S.money_mult or 1) * (1 + 0.1 * LIFE.perk("hustle"))
 	if mult > 1 and MONEY.last and now > MONEY.skip and m > MONEY.last and m - MONEY.last <= 500000 then
-		local extra = (m - MONEY.last) * (mult - 1)
+		local extra = math.floor((m - MONEY.last) * (mult - 1) + 0.5)
 		try(PlayerAddMoney, extra, false)
 		m = m + extra
 	end
@@ -837,6 +849,7 @@ local function isCar(veh)
 end
 -- brakes first: stepping out at speed left the car rolling on without anybody in it
 local function brake(veh)
+	STREET.calm(4000)
 	try(VehicleStop, veh)
 	local x, y, t = nil, nil, 0
 	waitFor(2000, function()
@@ -938,7 +951,7 @@ local function updateTriangle(now)
 			return
 		end
 	end
-	if not S.tri_cars or gMenuOpen then TRI.at = nil return end
+	if not S.tri_cars or gMenuOpen or PHOTO.on() then TRI.at = nil return end
 	if IsButtonPressed(9, 0) then
 		if not TRI.held then
 			TRI.held, TRI.at, TRI.inVeh, TRI.veh = true, now, yes(PlayerIsInAnyVehicle), nil
@@ -1137,11 +1150,36 @@ end
 BM = {try = try, text = text, notify = notify, clamp = clamp, inMission = function()
 	local ok, m = try(MissionActive)
 	return ok and m
-end, yes = yes, within = within, onGround = onGround, normal = normal, GRAB = GRAB}
+end, yes = yes, within = within, onGround = onGround, normal = normal, GRAB = GRAB, free = inFreeRoam, cycle = cycle, clockText = formatClock,
+	setFirstPerson = setFirstPerson, names = function(list)
+		local t = {}
+		for _, e in ipairs(list) do table.insert(t, e[1]) end
+		return t
+	end}
 LoadScript("guide_data.lua")
 LoadScript("waypoint.lua")
 LoadScript("unlocks.lua")
+LoadScript("combat.lua")
 LoadScript("fight.lua")
+LoadScript("street.lua")
+for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "photo.lua"}) do LoadScript(f) end
+-- the car's values in the game's handling table are set by xinput1_3.dll, which reads them from pad_settings.ini
+gTune = {row = 0, 100, 100, 100, 100, 100}
+STREET.start({S = S, notify = notify, me = function() return gPlayer end, lesson = FIGHT.lesson,
+	cross = function() return not gMenuOpen and not PHOTO.on() and yes(IsButtonPressed, 7, 0) end, free = function() return inFreeRoam() and not BM.busy end,
+	painted = GARAGE.painted, bribed = function() LIFE.count("bribes") LIFE.earn(15) end,
+	hold = function()
+		if gMenuOpen or PHOTO.on() or yes(IsTypingActive) then return false end
+		return yes(IsButtonPressed, S.menu_button == 2 and 3 or 2, 0) or yes(IsKeyPressed, S.st_key)
+	end,
+	sit = function()
+		local veh = driving()
+		return veh, veh and isCar(veh)
+	end,
+	tune = function(row, ...)
+		gTune = {row = row, unpack(arg)}
+		writePadFile()
+	end})
 
 -- ============================================================ menu
 gMenuOpen = false
@@ -1182,12 +1220,20 @@ local function openMenu(mode)
 	gCursor = 1
 	gScroll = 0
 	if gMenuMode == "phone" then
-		gStack = {{name = "main"}}
+		if FIGHT.closet then UI.tab = 5 end
+		gStack = {{name = BM.TABS[UI.tab][2]}}
 		if FIGHT.closet then push("fight") end -- at the closet: straight to the fighting styles
 		PlayerSetControl(0)
 	else
 		gStack = {{name = "pause"}}
 	end
+	UI.opened()
+	SoundPlay2D("ButtonUp")
+end
+local function setTab(dir)
+	local n = table.getn(BM.TABS)
+	UI.tab = math.mod(UI.tab + dir - 1 + n, n) + 1
+	gStack, gCursor, gScroll = {{name = BM.TABS[UI.tab][2]}}, 1, 0
 	SoundPlay2D("ButtonUp")
 end
 
@@ -1206,25 +1252,6 @@ end
 local function info(label, valueFn)
 	return {label = label, value = valueFn, info = true}
 end
-
-PAGES.main = {title = "PHONE", items = function()
-	return {
-		{label = "Map  >", run = function() WP.openMap() end},
-		link("Waypoint", "waypoint"),
-		link("Fast Travel", "travel"),
-		link("Weapons", "weapons"),
-		link("Fighting style", "fight"),
-		{label = "First person", value = function() return onOff(S.first_person) end,
-			run = function() setFirstPerson(not S.first_person) end},
-		link("Time", "time"),
-		link("Graphics", "graphics"),
-		link("Controller", "controller"),
-		link("Vehicles", "vehicles"),
-		link("Unlocks and money", "unlocks"),
-		link("Gameplay", "gameplay"),
-		{label = "Close", run = function() closeMenu() end},
-	}
-end}
 
 PAGES.pause = {title = "MODERN SETTINGS", items = function()
 	return {
@@ -1454,6 +1481,8 @@ function writePadFile()
 	WriteFile(f, string.format("[pad]\nvibration=%d\nlight_r=%d\nlight_g=%d\nlight_b=%d\nbrightness=%d\nswap_sticks=%d\nswap_cross_circle=%d\nicons=%s\n",
 		S.pad_vibration, r, g, b, S.pad_brightness, S.pad_swap_sticks and 1 or 0, S.pad_swap_confirm and 1 or 0,
 		S.button_icons == "Xbox" and "xbox" or "ps"))
+	WriteFile(f, string.format("[car]\nrow=%d\ntop=%d\npower=%d\ngrip=%d\nbrakes=%d\nsteer=%d\nweight=%d\n",
+		gTune.row, gTune[1], gTune[2], gTune[3], gTune[4], gTune[5], S.st_weight and 1 or 0))
 	CloseFile(f)
 	return true
 end
@@ -1564,10 +1593,14 @@ PAGES.unlocks = {title = "UNLOCKS AND MONEY", items = function()
 end}
 
 PAGES.gameplay = {title = "GAMEPLAY", items = function()
+	local items = PAGES.cheats.items()
+	table.insert(items, 1, toggleItem("No 2AM pass-out", "no_forced_sleep"))
+	table.insert(items, 1, toggleItem("Fast trouble cooldown", "fast_heat_decay"))
+	table.insert(items, 1, toggleItem("Health regen", "health_regen"))
+	return items
+end}
+PAGES.cheats = {title = "CHEATS", items = function()
 	return {
-		toggleItem("Health regen", "health_regen"),
-		toggleItem("Fast trouble cooldown", "fast_heat_decay"),
-		toggleItem("No 2AM pass-out", "no_forced_sleep"),
 		toggleItem("Super jump", "super_jump", function() if not S.super_jump then endJump() end end),
 		cycleItem("Jump height", "super_jump_ms", {300, 450, 550, 700, 900, 1200}, function(v)
 			if v <= 300 then return "Low" elseif v <= 550 then return "High" elseif v <= 900 then return "Huge" end
@@ -1576,10 +1609,61 @@ PAGES.gameplay = {title = "GAMEPLAY", items = function()
 		toggleItem("Unlimited health", "god_mode"),
 		toggleItem("Unlimited ammo", "infinite_ammo"),
 		toggleItem("1-hit KO", "one_hit_ko"),
+		cycleItem("Auto defence", "st_guard", STREET.GUARDS, tostring),
+		toggleItem("X to dodge", "st_dodge"),
 		toggleItem("Never wanted", "never_wanted", function()
 			if S.never_wanted then try(PlayerSetPunishmentPoints, 0) end
 		end),
+		toggleItem("Infinite sprint", "infinite_sprint", function() try(PedSetInfiniteSprint, gPlayer, S.infinite_sprint) end),
+		cycleItem("Money multiplier", "money_mult", {1, 2, 3, 5, 10}, function(v) return "x" .. v end),
 	}
+end}
+
+-- ============================================================ street life and tuning (street.lua)
+-- speed at the bottom right, with the car's condition under it
+function BM.drawSpeedo()
+	if gMenuOpen or PHOTO.on() or AreaIsLoading() or yes(GetCutsceneRunning) then return end
+	local v, unit, hp = STREET.speedo()
+	if not v then return end
+	text(tostring(v), 0.88, 0.80, 2.2, 255, 255, 255, 235)
+	text(unit, 0.935, 0.835, 0.9, 200, 210, 220, 220)
+	local r, g = 120, 220
+	if hp < 35 then r, g = 235, 70 elseif hp < 70 then r, g = 240, 190 end
+	DrawRectangle(0.85, 0.89, 0.1, 0.008, 0, 0, 0, 150)
+	DrawRectangle(0.85, 0.89, 0.1 * hp / 100, 0.008, r, g, 80, 230)
+end
+
+PAGES.street = {title = "PEOPLE AND CREW", items = function()
+	return {
+		{label = "Recruit (student you look at)", run = function() STREET.recruitNearest() end},
+		{label = "Crew: attack my target", value = function() return STREET.crewSize() .. "/" .. STREET.MAX end, run = function() STREET.attack() end},
+		{label = "Send the crew home", run = function() STREET.dismiss() end},
+		{label = "Bribe (prefect or police)", run = function() STREET.bribeNearest() end},
+		toggleItem("Hold D-pad Up / " .. S.st_key .. " for it", "st_talk"),
+		cycleItem("Prefects and police", "st_smart", STREET.SMART, tostring),
+		toggleItem("Smarter students", "st_people"),
+	}
+end}
+local function factor(v) return string.format("%d%%", v * 100 + 0.5) end
+PAGES.tuning = {title = "TUNING", items = function()
+	local items = {
+		{label = "Setup", value = function() local _, n = STREET.preset() return n end, adjust = true, run = function(dir)
+			local i, n = STREET.preset(), table.getn(STREET.PRESETS)
+			i = math.mod(i + (dir or 1) - 1 + n, n) + 1
+			local p = STREET.PRESETS[i]
+			storeSetting("t_top", p[2]) storeSetting("t_acc", p[3]) storeSetting("t_grip", p[4]) storeSetting("t_brake", p[5]) storeSetting("t_steer", p[6])
+		end},
+		cycleItem("Top speed", "t_top", STREET.STEPS, factor),
+		cycleItem("Engine", "t_acc", STREET.STEPS, factor),
+		cycleItem("Grip", "t_grip", STREET.STEPS, factor),
+		cycleItem("Brakes", "t_brake", STREET.STEPS, factor),
+		cycleItem("Steering", "t_steer", {1, 1.1, 1.2, 1.35, 0.75}, factor),
+	}
+	for i, c in ipairs(STREET.PAINT) do
+		local n = i
+		table.insert(items, {label = "Paint: " .. c[1], run = function() STREET.paint(n) end})
+	end
+	return items
 end}
 
 PAGES.fight = {title = "FIGHTING STYLE", items = function()
@@ -1596,6 +1680,9 @@ end}
 
 PAGES.vehicles = {title = "VEHICLES", items = function()
 	local items = {
+		cycleItem("Speedometer", "st_speedo", STREET.UNITS, tostring),
+		toggleItem("Crashes hurt", "st_crash"),
+		toggleItem("Real car weight (restart)", "st_weight", function() writePadFile() end),
 		{label = "Drive nearest vehicle", run = function() driveNearest() closeMenu() end},
 		toggleItem("Triangle takes any car", "tri_cars"),
 		toggleItem("Get-in animation", "car_anim"),
@@ -1606,64 +1693,14 @@ PAGES.vehicles = {title = "VEHICLES", items = function()
 			if PlayerIsInAnyVehicle() then BM_GetOut() else notify("Not in a vehicle") end
 		end},
 	}
-	for _, c in ipairs(CARS) do
-		local car = c
-		table.insert(items, {label = "Spawn " .. car[1], run = function() spawnCar(car) closeMenu() end})
-	end
 	return items
 end}
 
-local MENU_X, MENU_Y, MENU_W, ROW, MAX_ROWS = 0.80, 0.14, 0.34, 0.038, 13
 gScroll = 0
 
 local function usingPad()
 	local ok, pad = try(IsUsingJoystick, 0)
 	return ok and pad
-end
-
-local function drawMenu(items, title)
-	local n = table.getn(items)
-	local rows = math.min(n, MAX_ROWS)
-	-- keep the cursor inside the visible window
-	if gCursor - 1 < gScroll then gScroll = gCursor - 1 end
-	if gCursor > gScroll + rows then gScroll = gCursor - rows end
-	gScroll = clamp(gScroll, 0, math.max(0, n - rows))
-	local hgt = 0.07 + rows * ROW + 0.075
-	DrawRectangle(MENU_X - MENU_W / 2, MENU_Y, MENU_W, hgt, 12, 14, 20, 220)
-	DrawRectangle(MENU_X - MENU_W / 2, MENU_Y, MENU_W, 0.055, 40, 120, 230, 235)
-	local head = title
-	if n > rows then head = title .. "   " .. gCursor .. "/" .. n end
-	text(head, MENU_X, MENU_Y + 0.012, 1.1, 255, 255, 255)
-	for row = 1, rows do
-		local i = gScroll + row
-		local it = items[i]
-		local y = MENU_Y + 0.07 + (row - 1) * ROW
-		if i == gCursor then
-			DrawRectangle(MENU_X - MENU_W / 2 + 0.006, y - 0.004, MENU_W - 0.012, ROW, 255, 255, 255, 40)
-		end
-		local label = it.label
-		if it.value then
-			if it.adjust and i == gCursor then label = label .. ":  <  " .. it.value() .. "  >"
-			else label = label .. ":  " .. it.value() end
-		end
-		local r, g, b = 235, 235, 235
-		if it.info then r, g, b = 150, 160, 175 elseif i == gCursor then r, g, b = 255, 220, 90 end
-		text(label, MENU_X, y, 0.85, r, g, b)
-	end
-	if gScroll > 0 then text("more above", MENU_X, MENU_Y + 0.045, 0.55, 140, 180, 255) end
-	if gScroll + rows < n then text("more below", MENU_X, MENU_Y + 0.07 + rows * ROW - 0.004, 0.55, 140, 180, 255) end
-	local hint
-	if usingPad() and gMenuMode == "pause" then
-		hint = "Up/Down move   Right select / change   Left back / change"
-	elseif usingPad() then
-		local ok, back = "Cross", "Circle"
-		if S.button_icons == "Xbox" then ok, back = "A", "B" end
-		if S.pad_swap_confirm then ok, back = back, ok end
-		hint = ok .. " select   " .. back .. " back   Left/Right change   L1/R1 page"
-	else
-		hint = "Enter select   Backspace back   Left/Right change   PgUp/PgDn page"
-	end
-	text(hint, MENU_X, MENU_Y + hgt - 0.035, 0.55, 170, 170, 170)
 end
 
 -- our own edge detection: the game's "being pressed" flags may not update while it is paused
@@ -1698,7 +1735,10 @@ local function repeating(btn, key)
 	end
 	return false
 end
-BM.push, BM.back, BM.pressed, BM.usingPad = push, back, pressed, usingPad
+BM.push, BM.back, BM.pressed, BM.usingPad, BM.PAGES = push, back, pressed, usingPad, PAGES
+BM.items = {toggle = toggleItem, cycle = cycleItem, link = link, info = info}
+BM.store = function(k, v) gMirror = true S[k] = v end
+LoadScript("pages.lua")
 -- game button ids (XInput layout): 0 left 1 right 2 up 3 down 4 back/share 5 start/options
 -- 6 square 7 cross 8 circle 9 triangle 10 L2 11 L1 12 R2 13 R1 14 L3 15 R3
 local BTN_LEFT, BTN_RIGHT, BTN_UP, BTN_DOWN, BTN_CROSS, BTN_CIRCLE, BTN_L1, BTN_R1 = 0, 1, 2, 3, 7, 8, 11, 13
@@ -1738,11 +1778,15 @@ local function updateMenu()
 		gCursor = gCursor + 1
 		if gCursor > n then gCursor = 1 end
 		SoundPlay2D("ButtonDown")
-	elseif pressed(BTN_L1, "PRIOR") then
-		gCursor = math.max(1, gCursor - MAX_ROWS)
+	elseif gMenuMode == "phone" and pressed(BTN_L1, "Q") then
+		setTab(-1)
+	elseif gMenuMode == "phone" and pressed(BTN_R1, "E") then
+		setTab(1)
+	elseif pressed(10, "PRIOR") then
+		gCursor = math.max(1, gCursor - UI.ROWS)
 		SoundPlay2D("ButtonUp")
-	elseif pressed(BTN_R1, "NEXT") then
-		gCursor = math.min(n, gCursor + MAX_ROWS)
+	elseif pressed(12, "NEXT") then
+		gCursor = math.min(n, gCursor + UI.ROWS)
 		SoundPlay2D("ButtonDown")
 	elseif pressed(BTN_RIGHT, "RIGHT") then
 		-- right changes a value, or opens a link / runs an action
@@ -1767,7 +1811,11 @@ local function updateMenu()
 	end
 	if gMenuOpen then
 		-- items may have changed (e.g. pins added); rebuild for drawing
-		drawMenu(page(gStack[table.getn(gStack)].name).items(), pg.title)
+		local cur = page(gStack[table.getn(gStack)].name)
+		if cur.custom then return end
+		items = cur.items()
+		gCursor = clamp(gCursor, 1, math.max(table.getn(items), 1))
+		UI.draw(items, cur.title)
 	end
 end
 
@@ -1803,6 +1851,29 @@ local function pauseFrame()
 end
 
 -- ============================================================ main
+function newSave()
+	PHOTO.stop()
+	GARAGE.reset()
+	SOCIAL.reset()
+	JOBS.reset()
+	LIFE.apply()
+end
+-- levels, garage, friends, activities
+local function updateLife(now)
+	guard("progress", LIFE.update, now)
+	guard("friends", SOCIAL.update, now)
+	guard("deliveries", JOBS.update, now)
+	guard("fight club", CLUB.update, now)
+	guard("photo mode", PHOTO.update, now)
+end
+local function drawLife(now)
+	if not gMenuOpen then
+		guard("fight club bars", CLUB.draw)
+		guard("delivery clock", JOBS.draw, now)
+	end
+	guard("photo mode", PHOTO.draw)
+	guard("messages", UI.drawToasts)
+end
 WP.hook() -- before any mission starts, so its objectives and markers are seen
 function main()
 	while not SystemIsReady() do
@@ -1843,13 +1914,14 @@ function main()
 			loadSettings()
 			guard("loading the waypoint", WP.loadSave)
 			guard("loading the unlocks", UNLOCK.loadSave)
+			guard("a new save", newSave)
 			pcall(writePadFile)
 			applyLetterbox()
 		end
 
 		if gMenuOpen then
 			if gMenuMode == "phone" then updateMenu() end
-		elseif inFreeRoam() then
+		elseif inFreeRoam() and not PHOTO.on() then
 			if IsKeyBeingPressed(S.menu_key) then
 				openMenu("phone")
 			elseif IsButtonPressed(S.menu_button, 0) then
@@ -1863,7 +1935,7 @@ function main()
 			end
 		end
 
-		if not gMenuOpen and inFreeRoam() and IsKeyBeingPressed(S.fp_key) then
+		if not gMenuOpen and not PHOTO.on() and inFreeRoam() and IsKeyBeingPressed(S.fp_key) then
 			setFirstPerson(not S.first_person)
 		end
 		if SystemIsReady() and not AreaIsLoading() then
@@ -1871,10 +1943,13 @@ function main()
 			local okc, errc = pcall(updateCheats, now)
 			if not okc then PrintError("BullyModern cheats: " .. tostring(errc)) end
 			guard("fighting styles", FIGHT.update, now)
+			guard("garage", GARAGE.update, now) -- before street life, which applies the tuning
+			guard("street life", STREET.update, now)
+			updateLife(now)
 			guard("field of view", updateFov)
 			guard("sticks", updateSticks)
 			local okw, errw = pcall(WP.update, now)
-			if okw then okw, errw = pcall(WP.draw, now) end
+			if okw and not PHOTO.on() then okw, errw = pcall(WP.draw, now) end
 			if not okw and errw ~= gWpError then
 				gWpError = errw
 				PrintError("BullyModern waypoint: " .. tostring(errw))
@@ -1887,7 +1962,8 @@ function main()
 			fpStop()
 		end
 		guard("HUD", drawHud)
-		guard("messages", drawToast)
+		guard("speedometer", BM.drawSpeedo)
+		drawLife(now)
 		Wait(0)
 	end
 end
