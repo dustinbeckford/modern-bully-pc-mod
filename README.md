@@ -41,9 +41,10 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Each part can be turned off, and distances can be in metres or feet.
 - **Objectives explained:** when a mission gives you an objective, the mod explains what to do in plain language and guides you to its marker. Pause and open **Objective** to read it again.
 - **Fast Travel:** 46 landmarks grouped by district, your waypoint, and locations you pin yourself.
-- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), or his original moves. All are made of the game's own fighters' moves.
-- **X to dodge:** with auto defence off, press X just as a punch or kick comes.
-  - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack (except as the Boxer).
+- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, or his original moves. All are made of the game's own fighters' moves.
+- **X to dodge:** with auto defence off, press X just as a punch or kick comes. It also dodges grabs. If you are already held, X in the first moment breaks you free, except from prefects and police.
+  - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack.
+  - **Auto combo, combo guide and combo practice** are on the same menu page. In practice, D-pad Up (or the up arrow) shows you the combo.
   - Change the style in the menu. At the closet in the dorm, the menu opens right on that page.
   - It works in missions too (can be turned off), but not in lessons that wait for Jimmy's own moves.
   - The optional **Brawling Style** mod uses the same button. Use one or the other.
@@ -180,3 +181,21 @@ moveset in Smash Bros. Ultimate. The movements are the closest ones Bully's own 
 | Stick sideways + hold Square | Flash Tornado kick |
 
 Extra damage below 30% health (rage). In missions nobody is launched or tripped, because some of them wait for certain hits.
+
+## Jin, Heihachi, Ryu and Captain Falcon
+
+These four use the same inputs. Jin and Heihachi are modelled on Tekken 8, Ryu and Captain Falcon on Smash Bros. Ultimate.
+As with Kazuya, the movements are the closest ones Bully's own fighters have.
+
+| Input | Jin Kazama | Heihachi Mishima | Ryu | Captain Falcon |
+|---|---|---|---|---|
+| Hold Square | Suigetsu Strike | Demon Breath | Focus Attack | Falcon Punch |
+| Flick, then Square | Wind Hook Fist | Wind God Fist | Hadouken | Raptor Boost |
+| Flick and Square together | Electric Wind Hook Fist | Electric Wind God Fist | Shakunetsu Hadouken | Raptor Boost |
+| Flick, then hold | Thrusting Uppercut | Thunder God Fist | Shoryuken | Falcon Kick |
+| Stick back + Square | Right Sweep | Eishomon | Low kick | Low kick |
+| Stick back + hold | Crouching Uppercut | Ascension Upper | Heavy hook | Falcon Dive |
+| Stick up + hold | Left Axe Kick | Left Splits Kick | Joudan Sokutou Geri | Knee Smash |
+| Stick sideways + hold | Spinning Sidekick | Otoko Geri | Tatsumaki Senpukyaku | Roundhouse |
+
+The Hadouken hits from up to eleven metres.

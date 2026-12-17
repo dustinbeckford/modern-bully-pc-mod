@@ -55,6 +55,7 @@ DEFAULTS = {
 	fight_style = cfgStr("fight_style", "Brawler"),
 	fight_missions = cfgBool("fight_missions", true),
 	fight_combo = cfgBool("fight_combo", true),       -- launchers, finishers, counters (combat.lua)
+	fight_auto = cfgStr("fight_auto", "Off"),         -- auto combo: Off / Tap / Full
 	fight_counter = cfgBool("fight_counter", true),   -- the number of hits on the screen
 	-- graphics
 	fov = cfgNum("fov", 0),             -- 0 = game default
@@ -1164,7 +1165,7 @@ LoadScript("unlocks.lua")
 LoadScript("combat.lua")
 LoadScript("fight.lua")
 LoadScript("street.lua")
-for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "photo.lua"}) do LoadScript(f) end
+for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "train.lua", "photo.lua"}) do LoadScript(f) end
 -- the car's values in the game's handling table are set by xinput1_3.dll, which reads them from pad_settings.ini
 gTune = {row = 0, 100, 100, 100, 100, 100}
 STREET.start({S = S, notify = notify, me = function() return gPlayer end, lesson = FIGHT.lesson,
@@ -1676,7 +1677,10 @@ PAGES.fight = {title = "FIGHTING STYLE", items = function()
 			run = function() storeSetting("fight_style", name) notify("Style: " .. name) end})
 	end
 	table.insert(items, toggleItem("Combo system", "fight_combo"))
+	table.insert(items, cycleItem("Auto combo", "fight_auto", {"Off", "Tap", "Full"}, tostring))
 	table.insert(items, toggleItem("Combo counter", "fight_counter"))
+	table.insert(items, link("Combo guide", "guide"))
+	table.insert(items, link("Combo practice", "train"))
 	table.insert(items, toggleItem("In missions too", "fight_missions"))
 	table.insert(items, info("Tap: combo   Hold: heavy   Tap, hold: launcher   Tap, tap, hold: finisher"))
 	return items
@@ -1874,7 +1878,7 @@ local function drawLife(now)
 	if not gMenuOpen then
 		guard("fight club bars", CLUB.draw)
 		guard("delivery clock", JOBS.draw, now)
-		if not PHOTO.on() then guard("combo counter", FIGHT.draw, now) end
+		if not PHOTO.on() then guard("combo counter", FIGHT.draw, now) guard("practice", TRAIN.draw, now) end
 	end
 	guard("photo mode", PHOTO.draw)
 	guard("messages", UI.drawToasts)

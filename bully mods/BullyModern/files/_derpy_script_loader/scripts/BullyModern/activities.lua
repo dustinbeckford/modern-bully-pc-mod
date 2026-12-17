@@ -121,7 +121,7 @@ local function bout(title, foes)
 	return won
 end
 
-local function enter()
+local function enter(quiet)
 	C.back, C.beat = {x = DOOR[2], y = DOOR[3], z = DOOR[4]}, GetTimer()
 	local x, y, z = PlayerGetPosXYZ()
 	if AreaGetVisible() == 0 then C.back = {x = x, y = y, z = z} end
@@ -131,7 +131,7 @@ local function enter()
 	for i = 1, 60 do if not AreaIsLoading() and AreaGetVisible() == 54 then break end Wait(100) end
 	PlayerSetControl(1)
 	try(CameraFade, 300, 1)
-	crowd()
+	if not quiet then crowd() end
 end
 local function leave()
 	for _, p in ipairs(C.crowd or {}) do remove(p) end
@@ -147,14 +147,14 @@ local function leave()
 	try(CameraFade, 300, 1)
 	C = {}
 end
-local function run(f)
+local function run(f, quiet)
 	if C.on then notify("You're in there already") return end
 	if not BM.free() or yes(PlayerIsInAnyVehicle) then notify("Only on foot and outside of missions") return end
 	closeMenu()
 	C = {on = true}
 	CreateThread(function()
 		-- whatever goes wrong in there, he always gets out again (Wait is not possible inside pcall)
-		enter()
+		enter(quiet)
 		f()
 		leave()
 	end)
@@ -222,11 +222,16 @@ function CLUB.bet() -- one fight against somebody, for money
 	end)
 end
 function CLUB.quit() C.quit = true end
+-- for the combo practice in the same room (train.lua)
+CLUB.RING, CLUB.run, CLUB.pedAt, CLUB.remove = RING, run, pedAt, remove
+function CLUB.alive() C.beat = GetTimer() end
+function CLUB.quitting() return C.quit end
 function CLUB.update(now) -- if the fight stopped for some reason (another save, an error), he gets out all the same
 	if C.on then
 		if C.back and now - (C.beat or now) > 45000 then
 			C.beat = now
 			notify("The fight was called off")
+			TRAIN.reset()
 			CreateThread(leave)
 		end
 	elseif AreaGetVisible() == 0 and not yes(PlayerIsInAnyVehicle) and BM.free() and not gMenuOpen and not PHOTO.on() then

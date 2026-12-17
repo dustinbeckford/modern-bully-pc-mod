@@ -59,10 +59,16 @@ local function canFight()
 end
 COMBAT.start({me = function() return gPlayer end, can = canFight, onGround = onGround, normal = normal, notify = notify,
 	attack = function() return yes(IsButtonPressed, ATTACK, 0) end, missions = function() return yes(MissionActive) end,
-	flow = function() return S.fight_combo end,
+	flow = function() return S.fight_combo or TRAIN.on() end,
+	auto = function()
+		if TRAIN.on() and not TRAIN.free() then return "Off" end -- there he has to do it himself
+		return S.fight_auto
+	end,
+	partner = function() return TRAIN.partner() end, landed = function(id) TRAIN.landed(id) end,
 	comboEnd = function(n, dmg)
 		FIGHT.last = {n = n, dmg = dmg, t = GetTimer()}
-		if n < 4 or gSave == nil then return end
+		TRAIN.ended()
+		if n < 4 or gSave == nil or TRAIN.on() then return end
 		local old = LIFE.stat("combo")
 		LIFE.earn(math.min(n, 30) * 2)
 		if LIFE.best("combo", n) and old > 0 then UI.toast("NEW BEST COMBO", n .. " hits, " .. dmg .. " damage", "gold") end
@@ -120,5 +126,5 @@ function FIGHT.update(now)
 		if at and not FIGHT.closet and not gMenuOpen then notify("Phone menu here: change fighting style") end
 		FIGHT.closet = at
 	end
-	COMBAT.update(now, gMenuOpen or BM.busy or yes(IsGamePaused))
+	COMBAT.update(now, gMenuOpen or PHOTO.on() or yes(IsGamePaused))
 end

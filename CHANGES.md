@@ -3,6 +3,13 @@
 - **New fighting style: Mishima (Kazuya).** Wind God Fist, the electric version, juggles, sweeps and more, with the stick and Square. The list is in the README.
 - **Combos work while locked on:** Jimmy steps in when the opponent is just out of reach, and a move the game pushes aside is tried again.
 - **Combo system** for every style: launchers, air combos, finishers, stunners and counters, with a hit counter and ranks. The table is in the README.
+- **Four more fighting styles:** Jin Kazama, Heihachi Mishima, Ryu and Captain Falcon.
+- **Auto combo** (Off / Tap / Full): every tap picks the best next move, or one tap does the whole combo.
+- **Combo guide:** every combo of your style, what to press and what it does.
+- **X against grabs:** dodges a grab, or breaks you free in the first moment of one. Prefects and police hold on.
+- **No more of Jimmy's own punches and kicks in between** while a style is on, also when nobody is in reach. His grabs stay.
+- **Combo practice:** an opponent who can take anything, and every combo as an exercise. The game can show you each one. XP for every combo learned.
+- **Fixed:** fighting styles did not work in the fight club.
 - **X to dodge:** with auto defence off, press X just as a punch or kick comes. On by default.
 - **New menu:** eight tabs, an explanation for every entry, message cards, and a choice of colour and font. L1/R1 (Q/E) changes tabs.
 - **Garage:** own up to twelve vehicles. They stay where you park them and keep their paint and tuning.

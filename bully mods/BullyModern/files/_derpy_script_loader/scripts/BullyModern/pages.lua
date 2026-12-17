@@ -96,7 +96,9 @@ local function challengeSide()
 end
 P.t_act = {title = "ACTIVITIES", items = function()
 	local items = {}
-	if CLUB.on() then
+	if TRAIN.on() then
+		table.insert(items, {label = "Leave the practice", run = TRAIN.stop, desc = "Back to where you came from."})
+	elseif CLUB.on() then
 		table.insert(items, {label = "Give up this fight", run = function() CLUB.quit() closeMenu() end, desc = "It counts as lost."})
 	end
 	if JOBS.active() then table.insert(items, {label = "Give up the delivery", run = JOBS.cancel, desc = "Your streak starts over."}) end
@@ -104,6 +106,8 @@ P.t_act = {title = "ACTIVITIES", items = function()
 	table.insert(items, {label = "Fight club  >", value = CLUB.title, run = function() push("club") end, side = function()
 		return {{"Rank", CLUB.rank() .. " / " .. all, CLUB.rank() / all}, {"Won", whole("wins")}, {"Lost", whole("losses")}, {"Longest survival", whole("waves") .. " waves"}}
 	end})
+	table.insert(items, link("Combo guide", "guide"))
+	table.insert(items, {label = "Combo practice  >", run = function() push("train") end, value = function() local n, t = TRAIN.count() return n .. " / " .. t end})
 	table.insert(items, {label = "Courier delivery", run = JOBS.start, side = function()
 		return {{"Delivered", whole("couriers")}, {"Best streak", whole("streak")}}
 	end})
@@ -138,6 +142,49 @@ P.club = {title = "FIGHT CLUB", items = function()
 		WP.set(d[1], d[2], d[3], d[4], 0)
 		closeMenu()
 	end})
+	return items
+end}
+-- every combo of the style that is on, with what to press
+P.guide = {title = "COMBO GUIDE", items = function()
+	local st = COMBAT.find(S.fight_style)
+	local items = {{label = "Style", value = function() return S.fight_style end, run = function() push("fight") end, desc = "Every style has its own moves. Choose another one here and look again."}}
+	if not st or not st.light then
+		table.insert(items, info("Jimmy's original moves have no combos"))
+		return items
+	end
+	table.insert(items, {label = "How to read this", run = function() end, desc = "Tap = press attack briefly. Hold = keep it down for a moment. Flick = push the left stick up or sideways and let go. Back, up, side = keep the stick there. The next hit may follow as soon as the last one lands."})
+	for n, t in ipairs(COMBAT.list(st)) do
+		local i, tr = n, t
+		local line, does = COMBAT.explain(st, tr)
+		table.insert(items, {label = tr[1], value = function() return line end, run = function() TRAIN.start(i) end, desc = does .. " Select: practise it.", side = function()
+			local s = {}
+			for k = 2, table.getn(tr) do
+				local how, name = COMBAT.how(st, tr[k])
+				table.insert(s, {name, how})
+			end
+			return s
+		end})
+	end
+	table.insert(items, {label = "Counter", value = function() return "X, then tap" end, run = function() end, desc = "Dodge a blow with X, then attack at once: stuns them. Needs \"X to dodge\" and auto defence off."})
+	table.insert(items, {label = "Against grabs", value = function() return "X" end, run = function() end, desc = "X when somebody reaches for you dodges it. Just too late? X in the first moment of the hold breaks you free. Not from prefects and police: they hold on."})
+	return items
+end}
+P.train = {title = "COMBO PRACTICE", items = function()
+	local items = {}
+	if TRAIN.on() then table.insert(items, {label = "Leave the practice", run = TRAIN.stop, desc = "Back to where you came from."}) end
+	table.insert(items, {label = "Free practice", run = function() TRAIN.start(0) end, desc = "No list, just an opponent who can take anything. The auto combo works here too."})
+	table.insert(items, {label = "Opponent", value = function() return TRAIN.behave end, adjust = true, run = function(d) TRAIN.behave = BM.cycle(TRAIN.BEHAVE, TRAIN.behave, d) end,
+		desc = "Stands still, or fights back."})
+	table.insert(items, link("Fighting style", "fight"))
+	for n, t in ipairs(TRAIN.list()) do
+		local i, tr = n, t
+		table.insert(items, {label = i .. ".  " .. tr[1], value = function() return TRAIN.done(tr) and "Learned" or "-" end, run = function() TRAIN.start(i) end,
+			desc = "Land the hits in this order. In there, D-pad up (or the up arrow) shows you how. 15 XP the first time.", side = function()
+				local s = {}
+				for k = 2, math.min(table.getn(tr), 10) do table.insert(s, {"Hit " .. k - 1, (TRAIN.how(tr[k]))}) end
+				return s
+			end})
+	end
 	return items
 end}
 P.chal = {title = "TODAY'S CHALLENGES", items = function()
@@ -329,9 +376,16 @@ BM.DESC = {
 	["Unlimited ammo"] = "Every weapon fills itself up.",
 	["1-hit KO"] = "One hit is enough.",
 	["Auto defence"] = "Jimmy dodges or parries punches by himself. Attackers with a weapon in their hands are not noticed.",
+	["Jin Kazama"] = "Flick the stick, then attack: Wind Hook Fist, electric in the same instant. Stick back + attack: sweep. Hold attack: Suigetsu Strike. Hold with the stick for more; see Combo practice.",
+	["Heihachi Mishima"] = "Flick the stick, then attack: Wind God Fist, electric in the same instant. Stick back + attack: sweep. Hold attack: Demon Breath. Hold with the stick for more; see Combo practice.",
+	["Ryu"] = "Flick the stick, then attack: Hadouken, from a distance too. Flick and hold: Shoryuken. Stick back + attack: sweep. Hold attack: Focus Attack. Hold with the stick for more; see Combo practice.",
+	["Captain Falcon"] = "Flick the stick, then attack: Raptor Boost. Flick and hold: Falcon Kick. Stick back + attack: sweep. Hold attack: FALCON PUNCH. Hold with the stick for more; see Combo practice.",
 	["Combo system"] = "Tap, hold: launcher, then hit them in the air. Tap, tap, hold: finisher. Three taps, hold: stuns them. Attack right after a dodge with X: counter.",
+	["Auto combo"] = "Tap: every tap picks the best next move. Full: one tap does the whole combo while it keeps hitting. Stick back stops it.",
+	["Combo practice"] = "An empty warehouse, an opponent who can take anything, and all combos of your style step by step.",
 	["Combo counter"] = "Hits, damage and rank on the left of the screen.",
-	["X to dodge"] = "With auto defence off: press X just as a punch or kick comes.",
+	["X to dodge"] = "With auto defence off: press X just as a punch, kick or grab comes. Already grabbed? X at once breaks free.",
+	["Combo guide"] = "Every combo of your fighting style, what to press and what it does.",
 	["Mishima (Kazuya)"] = "Flick the stick, then attack: Wind God Fist. Attack in the same instant: electric. Stick back + attack: sweep. Hold attack for heavies, with the stick for others.",
 	["Never wanted"] = "Trouble stays at zero.",
 	["Infinite sprint"] = "Run as long as you like.",

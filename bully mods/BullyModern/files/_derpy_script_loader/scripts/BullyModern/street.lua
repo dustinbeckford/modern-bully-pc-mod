@@ -336,6 +336,27 @@ local function canGuard(me)
 	return not plays(me, "/Global/HitTree") and not plays(me, "/Global/Actions/Grapples") and not plays(me, "/Global/BoxingPlayer")
 		and not plays(me, "/Global/WrestlingACT")
 end
+-- Grabs: dodged, never parried. An attempt is one of the attacker's own moves or the game's common grapple. Once he has hold of Jimmy there is
+-- a short moment to break free; prefects and police keep their grip, the game itself decides what comes of that.
+local GRAPPLE = "/Global/Actions/Grapples"
+local FREE_MS = 900
+local function dodgeBack(me) try(PedSetActionNode, me, "/Global/Nemesis/Defense/Evade/Back", "Act/Anim/Nemesis.act") end
+local function breakFree(me, now, byHand)
+	if not plays(me, GRAPPLE) then D.heldT, D.heldBy = nil, nil return false end
+	if not D.heldT then
+		D.heldT = now
+		if D.tryBy and now - D.tryT < 900 and alive(D.tryBy) and not authority(D.tryBy) then D.heldBy = D.tryBy end
+	end
+	local p = D.heldBy
+	if not p or now - D.heldT > FREE_MS then return true end
+	if byHand and (not D.press or now - D.press > 350) then return true end
+	D.press, D.heldBy = nil, nil
+	try(PedSetActionNode, p, "/Global/HitTree/Standing/BlockHits/Breaker/Breaker", "Act/HitTree.act")
+	dodgeBack(me)
+	D.hp, D.hpT = num(PlayerGetHealth), now + 650
+	D.stuck, D.nextT = now + 1500, now + 700
+	return true
+end
 local function runGuard(now)
 	-- with the cheat off he can still dodge by hand: Cross, just when a punch or kick comes
 	local byHand = S.st_guard == "Off"
@@ -371,12 +392,18 @@ local function runGuard(now)
 	end
 	local from, close, count = nil, nil, 0
 	local x, y = PlayerGetPosXYZ()
+	local grab = false
 	for _, p in ipairs(D.list) do
-		local hits = false
+		local hits, reach = false, false
 		if not inCrew(p) and alive(p) then
 			local t = target(p)
 			if byHand then hits = t == me and busy(p) and attacking(p, now)
 			elseif (not t or t == me) and attacking(p, now) then hits = true end
+			if hits then -- his own way to grab
+				local own = "/Global/" .. D.tree[p].name .. "/Offense/"
+				reach = plays(p, own .. "Short/Grapples") or plays(p, own .. "Medium/Grapples")
+			end
+			if not hits and (not t or t == me) and busy(p) and plays(p, GRAPPLE) and not plays(me, GRAPPLE) then hits, reach = true, true end
 		end
 		if hits then
 			D.was[p] = D.was[p] or now
@@ -384,10 +411,12 @@ local function runGuard(now)
 			local d = far2(p, x, y)
 			if d < 7 then
 				count = count + 1
-				if not close or d < close then from, close = p, d end
+				if not close or d < close then from, close, grab = p, d, reach end
 			end
 		else D.was[p] = nil end
 	end
+	if from then D.tryBy, D.tryT = from, now end
+	if breakFree(me, now, byHand) then return end
 	if not from or now < D.nextT or not canGuard(me) then return end
 	if byHand then
 		if not D.press or now - D.press > 350 then return end
@@ -397,7 +426,7 @@ local function runGuard(now)
 	end
 	D.last, D.lastT = from, D.was[from]
 	D.hp, D.hpT = num(PlayerGetHealth), now + 650
-	if S.st_guard == "Parry" or (S.st_guard == "Both" and count == 1 and close < 3.2) then
+	if not grab and S.st_guard == "Parry" or not grab and (S.st_guard == "Both" and count == 1 and close < 3.2) then
 		try(PedFaceObject, me, from, 2, 0)
 		try(PedSetActionNode, from, "/Global/HitTree/Standing/BlockHits/Breaker/Breaker", "Act/HitTree.act")
 		D.hitT, D.nextT = now + 120, now + 900
