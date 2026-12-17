@@ -258,7 +258,7 @@ P.stats = {title = "STATISTICS", items = function()
 	local t = st("time")
 	return {
 		row("Played with this mod", string.format("%d h %02d min", math.floor(t / 3600), math.floor(math.mod(t, 3600) / 60))),
-		row("Knocked out", whole("ko")), row("Missions passed", whole("missions")), row("Missions replayed", whole("replays")),
+		row("Knocked out", whole("ko")), row("Best combo", whole("combo") .. " hits"), row("Missions passed", whole("missions")), row("Missions replayed", whole("replays")),
 		row("Fight club won / lost", whole("wins") .. " / " .. whole("losses")), row("Deliveries", whole("couriers")),
 		row("Times out with friends", whole("outings")), row("Presents", whole("gifts")), row("Bribes", whole("bribes")),
 		row("On foot", dist(st("run"))), row("On wheels", dist(st("drive"))), row("Top speed", whole("topspeed") .. " km/h"),
@@ -329,6 +329,8 @@ BM.DESC = {
 	["Unlimited ammo"] = "Every weapon fills itself up.",
 	["1-hit KO"] = "One hit is enough.",
 	["Auto defence"] = "Jimmy dodges or parries punches by himself. Attackers with a weapon in their hands are not noticed.",
+	["Combo system"] = "Tap, hold: launcher, then hit them in the air. Tap, tap, hold: finisher. Three taps, hold: stuns them. Attack right after a dodge with X: counter.",
+	["Combo counter"] = "Hits, damage and rank on the left of the screen.",
 	["X to dodge"] = "With auto defence off: press X just as a punch or kick comes.",
 	["Mishima (Kazuya)"] = "Flick the stick, then attack: Wind God Fist. Attack in the same instant: electric. Stick back + attack: sweep. Hold attack for heavies, with the stick for others.",
 	["Never wanted"] = "Trouble stays at zero.",

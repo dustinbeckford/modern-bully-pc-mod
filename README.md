@@ -139,6 +139,28 @@ The icon art and tools are in `icons\art` and `source\icon_tools`. No original g
 
 Built with Derpy's Script Loader, Ultimate ASI Loader, DXVK and ReShade. Thanks to their authors.
 
+## Combo system
+
+Works with every fighting style except Jimmy's original moves. Tap = tap Square, hold = hold Square.
+
+| Input | Result |
+|---|---|
+| Tap, tap, tap | The style's own combo |
+| Hold | Heavy move |
+| Tap, hold | Launcher, then up to three hits in the air |
+| Tap, tap, hold | Finisher that knocks them away |
+| Tap, tap, tap, hold | Stunner: they stand dazed and you can start again |
+| Attack right after dodging with X | Counter that stuns |
+
+- A hit that lands lets the next one start at once. A miss has to finish first.
+- Two presses are remembered, so quick tapping doesn't lose moves.
+- Finishers get stronger the longer the combo is.
+- When your opponent goes down, the combo carries on with the next person attacking you.
+- Combos of four hits or more give XP, and your best one is under Jimmy, Statistics.
+- Getting hit, or 2.2 seconds without landing one, ends the combo.
+- In missions nobody is launched, knocked away or stunned by these moves; they only do more damage.
+- Switch it off with "Combo system" or "Combo counter" on the Fighting style page.
+
 ## Mishima (Kazuya) moves
 
 **Mishima (Kazuya)** has more moves. They use the left stick, with inputs, strength and the electric's rules modelled on his

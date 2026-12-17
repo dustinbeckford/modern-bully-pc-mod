@@ -1,6 +1,7 @@
 -- BULLY MODERN - fighting styles: the moves and how they are done. The same file runs on the PC and on the PS Vita
 -- (Lua 5.0, no text functions). Nothing in here waits; what differs between the two comes in through COMBAT.start(env):
 -- me() can() attack() onGround(p) normal() notify(s) missions() = true while the game's own mission runs.
+-- Optional: flow() = true switches the combo system on, comboEnd(hits, damage) hears about every finished combo.
 -- Tap attack for a combo, hold it for a heavy move. The game's own punch winds up while the button is held, so the
 -- new move starts when it is let go (or has been held long enough).
 COMBAT = {}
@@ -65,6 +66,14 @@ COMBAT.STYLES = {
 
 local E
 local HOLD_MS = 300
+-- The combo system. Taps (L) and holds (H) in a row decide what comes next, in every style:
+--   L L L  the style's own combo     H  its heavy move      L H  launcher, then up to three blows in the air
+--   L L H  finisher, knocks them away     L L L H  stunner, they stand there dazed and the next combo can start
+-- A blow that lands lets the next one start at once; one that hits nothing has to end first. Finishers get stronger with
+-- the number of hits, and the combo goes on with the next attacker when the first one is down.
+local UPPER = {"P_Striker_A", "Short/Strikes/HeavyAttacks/UpperCut", 700, nil, 260, act = "launch", hurt = 4, label = "Launcher"}
+COMBAT.FLOW_GROUP = "P_Striker"
+local COMBO_MS, CANCEL_MS = 2200, 130
 local FAR, STEP_MS = 3, 170 -- how far away (metres) an opponent may be, and how long Jimmy takes to step in
 local F = {step = 0, next = 0, last = 0, stickT = 0}
 local HIT = "/Global/HitTree"
@@ -91,10 +100,31 @@ local function distance(p)
 	if z and pz and math.abs(pz - z) > 1.5 then return 1000 end
 	return math.sqrt((px - x) * (px - x) + (py - y) * (py - y))
 end
-local function opponent()
+local function flow() return E.flow and E.flow() end
+-- somebody else who is after Jimmy, for a combo that goes on
+local function another(not_)
+	local x, y, z = PlayerGetPosXYZ()
+	local t = {PedFindInAreaXYZ(x, y, z, 3.5)}
+	table.remove(t, 1)
+	local best, at = nil, 3.2
+	for _, p in ipairs(t) do
+		if p ~= not_ and p ~= E.me() and yes(PedIsValid, p) and not yes(PedIsDead, p) and (num(PedGetHealth, p) or 1) > 0 and not yes(PedIsInAnyVehicle, p)
+			and num(PedGetTargetPed, p) == E.me() and yes(PedIsInCombat, p) and not E.onGround(p) then
+			local d = distance(p)
+			if d < at then best, at = p, d end
+		end
+	end
+	return best
+end
+local function locked()
 	local p = num(PedGetTargetPed, E.me())
 	if not p or p < 0 or p == E.me() or not yes(PedIsValid, p) or yes(PedIsDead, p) or yes(PedIsInAnyVehicle, p) then return nil end
 	if distance(p) < FAR then return p end
+end
+local function opponent()
+	local p = locked()
+	if F.combo and flow() and not (F.air and F.air.p == p) and (not p or E.onGround(p) or (num(PedGetHealth, p) or 1) <= 0) then return another(p) or p end
+	return p
 end
 
 -- stick: F.flick = when it was pushed out of the middle (not towards Jimmy), F.sy F.sx = where it is. Up is positive.
@@ -125,18 +155,50 @@ local function special(sp, press, heavy)
 		if math.abs(press.x) > 0.6 then return sp.tornado end
 	end
 end
+local function like(mv, act, hurt, label)
+	return {mv[1], mv[2], mv[3], mv[4], mv[5] or 420, act = act, hurt = hurt, label = label, finish = true}
+end
+local function route(st, now, heavy)
+	local fl = st.flow
+	if not fl then
+		fl = {LH = UPPER, LLH = like(st.heavy, "fall", 6, "Finisher"), LLLH = like(st.heavy, "crumple", 6, "Stunner"), H = st.heavy,
+			L = st.light[1], LL = st.light[2], LLL = st.light[3], counter = like(st.heavy, "crumple", 9, "Counter")}
+		st.flow = fl
+	end
+	if F.counter and now < F.counter then -- right after a dodge by hand
+		F.counter, F.keys = nil, ""
+		return fl.counter
+	end
+	local key = "L"
+	if heavy then key = "H" end
+	if now > F.last + 1300 or not F.keys then F.keys = "" end
+	if not fl[F.keys .. key] then F.keys = "" end
+	F.keys = F.keys .. key
+	local mv = fl[F.keys]
+	if heavy then F.keys = "" end
+	return mv
+end
 local function choose(st, p, now, heavy, press)
 	local sp = st.special
+	if flow() and not (sp and sp.air) then
+		if not st.flowAir then
+			st.flowAir = {like(st.light[1], "launch", 1), like(st.light[2], "launch", 1), like(st.heavy, "fall", 5, "Air finisher")}
+			st.flowAir[1].finish, st.flowAir[2].finish, st.flowAir[1][5], st.flowAir[2][5] = nil, nil, 220, 220
+		end
+		sp = {air = st.flowAir}
+	end
 	local air = F.air
 	if air and (air.p ~= p or now > air.till) then air, F.air = nil, nil end
 	if sp and air then -- still in the air after a launcher: up to three more blows
+		F.keys = ""
 		air.n = air.n + 1
 		F.step = 0
 		return sp.air[air.n] or sp.air[3], true
 	end
 	if E.onGround(p) then F.step = 0 return st.ground end
-	local mv = sp and special(sp, press, heavy)
-	if mv then F.step = 0 return mv end
+	local mv = st.special and special(sp, press, heavy)
+	if mv then F.step, F.keys = 0, "" return mv end
+	if flow() then return route(st, now, heavy) end
 	if heavy then F.step = 0 return st.heavy end
 	if now > F.last + 1300 or F.step >= table.getn(st.light) then F.step = 0 end
 	F.step = F.step + 1
@@ -150,8 +212,9 @@ local function go(now)
 	F.start = nil
 	F.last, F.next, F.tree, F.stuck = now, now + mv[3], mv[1], now + mv[3] + 1500
 	F.check = {mv = mv, t = now + 70, n = 0}
-	if mv.act then
-		F.blow = {mv = mv, p = s.p, air = s.air, from = now + 80, t = now + mv[5], was = plays(s.p, HIT)}
+	F.blow = nil
+	if mv.act or flow() then
+		F.blow = {mv = mv, p = s.p, air = s.air, from = now + 80, t = now + (mv.act and mv[5] or mv[3] - 30), was = plays(s.p, HIT), hp = num(PedGetHealth, s.p)}
 		if mv.spark then F.hp, F.hpT = num(PlayerGetHealth), now + mv[5] end
 	end
 end
@@ -186,8 +249,27 @@ local function hurt(p, n)
 	if hp and max and hp < max * 0.3 then n = n * 1.5 end -- rage
 	try(PedApplyDamage, p, n)
 end
-local function land(now)
+local function finished()
+	local c = F.combo
+	F.combo = nil
+	if c and E.comboEnd then E.comboEnd(c.n, math.floor(c.dmg + 0.5)) end
+end
+local function count(now, b)
+	if not flow() then return end
+	local c = F.combo or {n = 0, dmg = 0}
+	F.combo = c
+	c.n, c.t = c.n + 1, now
+	if b.hp then c.dmg = c.dmg + math.max(0, b.hp - (num(PedGetHealth, b.p) or b.hp)) end
+	if b.mv.label then c.label, c.labelT = b.mv.label, now end
+	F.next = math.min(F.next, now + CANCEL_MS)
+end
+local function land(now, seen)
 	local b = F.blow
+	if not b.mv.act then -- an ordinary move: the game does the rest
+		F.blow = nil
+		if seen and not plays(b.p, HIT .. "/Standing/BlockHits") then count(now, b) end
+		return
+	end
 	local p, mv = b.p, b.mv
 	F.blow = nil
 	if not yes(PedIsValid, p) or yes(PedIsDead, p) or distance(p) > 2 or plays(E.me(), HIT) then return end
@@ -198,7 +280,10 @@ local function land(now)
 		try(SoundPlay2D, "ElectricSparks")
 		if E.notify then E.notify(mv.say) end
 	end
-	hurt(p, mv.hurt)
+	local n = mv.hurt
+	if mv.finish and F.combo then n = n + math.min(F.combo.n, 12) * 0.7 end
+	hurt(p, n)
+	count(now, b)
 	-- in missions people only react the way the game wants it: some of the bosses wait for certain hits
 	if E.missions() or yes(PedIsDead, p) or (num(PedGetHealth, p) or 1) <= 0 then return end
 	try(PedSetActionNode, p, HIT .. REACT[mv.act], "Act/HitTree.act")
@@ -210,17 +295,28 @@ local function land(now)
 	if mv.follow then F.start = {mv = F.style.special[mv.follow], p = p, t = now + 350, last = now, wait = now + 250} F.next = now + 900 end
 end
 
+-- one press may wait for the move before it; with the combo system two, so that fast fingers lose nothing
+local function queue(now)
+	F.used, F.press.at = true, now
+	if F.queued and flow() then F.queued2 = F.press else F.queued = F.press end
+end
 function COMBAT.start(env) E = env end
 function COMBAT.tree() return F.stuck and F.tree end -- the fighter whose move Jimmy is in right now
 function COMBAT.find(name) for i, st in ipairs(COMBAT.STYLES) do if st.name == name then return st, i end end end
-function COMBAT.use(st) F.style, F.step, F.queued, F.start, F.blow, F.air, F.check = st, 0, nil, nil, nil, nil, nil end
+function COMBAT.use(st) F.style, F.step, F.queued, F.start, F.blow, F.air, F.check = st, 0, nil, nil, nil, nil, nil F.queued2, F.keys = nil, nil end
+function COMBAT.combo() return F.combo, COMBO_MS end -- {n, dmg, t, label, labelT} while one runs
+function COMBAT.dodged(now) -- by hand: the next attack is a counter
+	if not E or not flow() then return end
+	F.counter, F.next = now + 900, math.min(F.next, now + 200)
+end
 -- every frame; off = a menu is open or so
 function COMBAT.update(now, off)
 	if F.stuck and now > F.stuck then -- a move that never ended by itself
 		F.stuck = nil
 		if plays(E.me(), "/Global/" .. F.tree) then E.normal() end
 	end
-	if off or not F.style or not F.style.light then F.down, F.queued, F.start, F.blow, F.hp = nil, nil, nil, nil, nil return end
+	if F.combo and (now - F.combo.t > COMBO_MS or plays(E.me(), HIT) and not plays(E.me(), HIT .. "/Standing/BlockHits")) then finished() end
+	if off or not F.style or not F.style.light then F.queued2 = nil F.down, F.queued, F.start, F.blow, F.hp = nil, nil, nil, nil, nil return end
 	readStick(now)
 	if F.hp then -- the electric cannot be hit before it lands
 		local hp = num(PlayerGetHealth)
@@ -240,19 +336,23 @@ function COMBAT.update(now, off)
 	if b and now >= b.from then
 		local react = plays(b.p, HIT)
 		if not react then b.was = false end
-		if now >= b.t or (react and not b.was) then land(now) end
+		local less = b.hp and (num(PedGetHealth, b.p) or b.hp) < b.hp
+		if now >= b.t or less or (react and not b.was) then land(now, less or react and not b.was) end
 	end
 	if E.attack() then
 		if not F.down then F.down, F.used, F.press = now, false, {t = now, x = F.sx, y = F.sy, flick = F.flick} F.flick = nil end
-		if not F.used and now - F.down >= HOLD_MS then F.used, F.queued = true, F.press F.queued.heavy, F.queued.at = true, now end
+		if not F.used and now - F.down >= (F.combo and 220 or HOLD_MS) then F.press.heavy = true queue(now) end
 	elseif F.down then
-		if not F.used then F.queued = F.press F.queued.at = now end
+		if not F.used then queue(now) end
 		F.down = nil
 	end
 	if F.start then
 		if not F.start.wait or now >= F.start.wait then stepIn(now) end
 	elseif F.queued and now >= F.next then
 		-- a press from longer ago is forgotten
-		if now - F.queued.at >= 500 or strike(now, F.queued) then F.queued = nil end
+		if now - F.queued.at >= 500 or strike(now, F.queued) then
+			F.queued, F.queued2 = F.queued2, nil
+			if F.queued then F.queued.at = now end
+		end
 	end
 end

@@ -31,7 +31,9 @@ local function loadStyle(st)
 	COMBAT.use(st)
 	if not st.light then return end
 	CreateThread(function()
-		for _, g in ipairs(st.groups) do
+		local groups = {COMBAT.FLOW_GROUP}
+		for _, g in ipairs(st.groups) do table.insert(groups, g) end
+		for _, g in ipairs(groups) do
 			if F.style ~= st then return end
 			try(LoadAnimationGroup, g)
 			Wait(50)
@@ -56,7 +58,45 @@ local function canFight()
 		and (COMBAT.tree() == "BoxingPlayer" or not yes(PedIsPlaying, gPlayer, "/Global/BoxingPlayer", true)) and not yes(PedIsPlaying, gPlayer, "/Global/WrestlingACT", true)
 end
 COMBAT.start({me = function() return gPlayer end, can = canFight, onGround = onGround, normal = normal, notify = notify,
-	attack = function() return yes(IsButtonPressed, ATTACK, 0) end, missions = function() return yes(MissionActive) end})
+	attack = function() return yes(IsButtonPressed, ATTACK, 0) end, missions = function() return yes(MissionActive) end,
+	flow = function() return S.fight_combo end,
+	comboEnd = function(n, dmg)
+		FIGHT.last = {n = n, dmg = dmg, t = GetTimer()}
+		if n < 4 or gSave == nil then return end
+		local old = LIFE.stat("combo")
+		LIFE.earn(math.min(n, 30) * 2)
+		if LIFE.best("combo", n) and old > 0 then UI.toast("NEW BEST COMBO", n .. " hits, " .. dmg .. " damage", "gold") end
+	end})
+
+-- the counter: at the left, above the minimap
+local RANKS = {{3, "Nice"}, {5, "Great"}, {8, "Brutal"}, {12, "Savage"}, {16, "Unstoppable"}}
+function FIGHT.draw(now)
+	if not S.fight_counter then return end
+	local c, ms = COMBAT.combo()
+	local left = 1
+	if c then left = 1 - (now - c.t) / ms
+	else
+		c = FIGHT.last -- stays for a moment
+		if not c or now - c.t > 900 then return end
+		left = 0
+	end
+	if c.n < 2 then return end
+	local a = 255
+	if left == 0 then a = math.floor(255 * (1 - (now - c.t) / 900)) end
+	local r, g, b = UI.accent()
+	local size = 2.6
+	if left > 0 and now - c.t < 120 then size = 3.1 end -- jumps with every hit
+	local x = 0.077
+	if c.n > 9 then x = 0.102 end
+	UI.text(tostring(c.n), 0.045, 0.36, size, "L", r, g, b, a)
+	UI.text("HITS", x, 0.372, 1, "L", 255, 255, 255, a)
+	UI.text(c.dmg >= 1 and math.floor(c.dmg) .. " damage" or "", x, 0.402, 0.8, "L", 200, 206, 216, a)
+	local word
+	for _, k in ipairs(RANKS) do if c.n >= k[1] then word = k[2] end end
+	if c.label and now - c.labelT < 900 then word = c.label end
+	if word then UI.text(word, 0.045, 0.445, 1.2, "L", r, g, b, a) end
+	if left > 0 then UI.bar(0.045, 0.485, 0.11, 0.004, left, r, g, b) end
+end
 
 -- the closet in the dorm or a hideout: its marker is the point CM_Corona of the interior that is loaded
 local function closetPoint() return GetPointList(POINTLIST._CM_CORONA) end

@@ -54,6 +54,8 @@ DEFAULTS = {
 	-- fighting (fight.lua)
 	fight_style = cfgStr("fight_style", "Brawler"),
 	fight_missions = cfgBool("fight_missions", true),
+	fight_combo = cfgBool("fight_combo", true),       -- launchers, finishers, counters (combat.lua)
+	fight_counter = cfgBool("fight_counter", true),   -- the number of hits on the screen
 	-- graphics
 	fov = cfgNum("fov", 0),             -- 0 = game default
 	letterbox = cfgBool("letterbox", false),
@@ -1673,8 +1675,10 @@ PAGES.fight = {title = "FIGHTING STYLE", items = function()
 		table.insert(items, {label = name, value = function() if S.fight_style == name then return "ON" end return "-" end,
 			run = function() storeSetting("fight_style", name) notify("Style: " .. name) end})
 	end
+	table.insert(items, toggleItem("Combo system", "fight_combo"))
+	table.insert(items, toggleItem("Combo counter", "fight_counter"))
 	table.insert(items, toggleItem("In missions too", "fight_missions"))
-	table.insert(items, info("Tap attack: combo   Hold: heavy move"))
+	table.insert(items, info("Tap: combo   Hold: heavy   Tap, hold: launcher   Tap, tap, hold: finisher"))
 	return items
 end}
 
@@ -1870,6 +1874,7 @@ local function drawLife(now)
 	if not gMenuOpen then
 		guard("fight club bars", CLUB.draw)
 		guard("delivery clock", JOBS.draw, now)
+		if not PHOTO.on() then guard("combo counter", FIGHT.draw, now) end
 	end
 	guard("photo mode", PHOTO.draw)
 	guard("messages", UI.drawToasts)

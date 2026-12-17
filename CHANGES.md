@@ -2,6 +2,7 @@
 
 - **New fighting style: Mishima (Kazuya).** Wind God Fist, the electric version, juggles, sweeps and more, with the stick and Square. The list is in the README.
 - **Combos work while locked on:** Jimmy steps in when the opponent is just out of reach, and a move the game pushes aside is tried again.
+- **Combo system** for every style: launchers, air combos, finishers, stunners and counters, with a hit counter and ranks. The table is in the README.
 - **X to dodge:** with auto defence off, press X just as a punch or kick comes. On by default.
 - **New menu:** eight tabs, an explanation for every entry, message cards, and a choice of colour and font. L1/R1 (Q/E) changes tabs.
 - **Garage:** own up to twelve vehicles. They stay where you park them and keep their paint and tuning.

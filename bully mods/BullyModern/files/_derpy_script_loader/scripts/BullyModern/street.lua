@@ -392,6 +392,7 @@ local function runGuard(now)
 	if byHand then
 		if not D.press or now - D.press > 350 then return end
 		D.press = nil
+		if COMBAT.dodged then COMBAT.dodged(now) end
 	elseif D.last == from and D.lastT == D.was[from] and now - D.nextT < 250 then return -- still the same attack
 	end
 	D.last, D.lastT = from, D.was[from]

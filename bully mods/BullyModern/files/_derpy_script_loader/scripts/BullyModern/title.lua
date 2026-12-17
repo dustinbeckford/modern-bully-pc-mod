@@ -49,6 +49,8 @@ local PAGES = {
 		{"Car power", "car_power", 1, {1, 1.5, 2, 3}, function(v) return "x" .. v end},
 		{"Fighting style", "fight_style", "Brawler", {"Brawler", "Boxer (Derby)", "Greaser (Johnny)", "Bully (Russell)", "Jock", "Dropout", "Gary", "Mishima (Kazuya)", "Jimmy (original)"}, plain},
 		{"Fighting style in missions", "fight_missions", true},
+		{"Combo system", "fight_combo", true},
+		{"Combo counter", "fight_counter", true},
 		{"Bribe and recruit (hold Up)", "st_talk", true},
 		{"Prefects and police", "st_smart", "Smart", {"Off", "Smart", "Hard"}, plain},
 		{"Smarter students", "st_people", true},

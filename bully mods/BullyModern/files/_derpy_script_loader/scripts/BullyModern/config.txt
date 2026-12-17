@@ -85,6 +85,8 @@ ui_font Bahnschrift            # Bahnschrift / Segoe UI Semibold / Arial
 [FIGHTING]
 fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Mishima (Kazuya) / Jimmy (original)
 fight_missions true          # fighting styles work in missions too (never in lessons that wait for Jimmy's own moves)
+fight_combo true             # combo system: launchers, air hits, finishers, counters after a dodge
+fight_counter true           # number of hits on the screen
 
 [CHEATS]
 super_jump false           # much higher jumps (no fall damage on landing)
