@@ -1,4 +1,6 @@
-## 3.2 (not released yet)
+## 3.2
+
+Unzip, close Bully and run `INSTALL.bat`. The same steps update an older version. This release includes everything from 3.1 below.
 
 - **First person, made again.** The right stick or the mouse looks, all the way round, and the left stick walks where you look, also sideways and back. Before, the view was tied to the way Jimmy faced, so walking sideways made it spin and it sprang back by itself. He turns with the view when he stands, the steps no longer shake the picture, it follows whoever you are locked on to, looks ahead while driving, and leaves the slingshot and camera their own view.
 - **Street races:** seven courses against the clock, with bronze, silver and gold for cars and for bikes. There are no opponents: you race the time.
@@ -8,7 +10,9 @@
 
 Records, My style and My combo belong to the save you are playing. Tested against a mock of the game only. Medal times and drift goals are estimates.
 
-## 3.1 (not released yet)
+## 3.1
+
+Released together with 3.2. Tested against a mock of the game only, not yet in the real game. Please report problems.
 
 - **Advanced targeting:** while locked on, Square is a light attack, Triangle heavy, Circle special and X a jump. Circle with the stick, or a flick of the right stick, gives other specials. D-pad left or right switches between this and vanilla targeting.
 - **Specials for every style:** Brawler, Boxer, Greaser, Bully, Jock, Dropout and Gary have them too, each with one of its own.
