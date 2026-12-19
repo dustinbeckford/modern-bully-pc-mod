@@ -65,13 +65,16 @@ for n, p in ipairs(SOCIAL.PEOPLE) do
 			{label = "Ask for help", run = function() SOCIAL.help(who) end, side = bar, desc = "Joins your crew for free, once a day. Needs a friend (30 %)."},
 		}
 		if who[6] then
-			local e = {label = "Ask to go steady", run = function() SOCIAL.askSteady(who) end, side = bar,
-				desc = "Needs 70 % friendship. Always on your side, more to do together, 10 % more XP. " .. who[2] .. ": " .. TOGETHER.about(who)}
-			if SOCIAL.steady(who) then
-				e.label, e.desc = "Break up", "You stay friends, but it will hurt a bit."
+			if not SOCIAL.dating(who) then
+				table.insert(items, {label = "Ask to start dating", run = function() SOCIAL.askDating(who) end, side = bar,
+					desc = "Needs 60 % friendship. You can date more than one person."})
+			elseif SOCIAL.steady(who) then
+				table.insert(items, {label = "Break up", run = function() SOCIAL.askSteady(who) end, side = bar, desc = "End this relationship. Other relationships are unaffected."})
 				table.insert(items, 1, {label = "Together  >", run = function() push("together") end, side = bar, desc = "Things for the two of you: stay together, a day out, a race, homework, the fight club as a team."})
+			else
+				table.insert(items, {label = "Ask to go steady", run = function() SOCIAL.askSteady(who) end, side = bar,
+					desc = "Needs 70 % friendship. Makes this girlfriend your active companion. " .. who[2] .. ": " .. TOGETHER.about(who)})
 			end
-			table.insert(items, e)
 		end
 		return items
 	end}
