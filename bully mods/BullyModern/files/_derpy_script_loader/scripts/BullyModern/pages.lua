@@ -76,6 +76,11 @@ for n, p in ipairs(SOCIAL.PEOPLE) do
 					desc = "Needs 70 % friendship. Makes this girlfriend your active companion. " .. who[2] .. ": " .. TOGETHER.about(who)})
 			end
 		end
+		if SOCIAL.canVisitDorm(who) and SOCIAL.dating(who) then
+			table.insert(items, {label = "Invite to Jimmy's dorm", run = function() SOCIAL.visitDorm(who, "jimmy") end, side = bar, desc = "Invite her to spend time in Jimmy's dorm."})
+			table.insert(items, {label = "Visit her dorm", run = function() SOCIAL.visitDorm(who, "hers") end, side = bar, desc = "Visit her in the girls' dorm."})
+		end
+		if SOCIAL.visit() then table.insert(items, 1, {label = "End dorm visit", run = SOCIAL.endVisit, side = bar, desc = "Say goodbye and return outside."}) end
 		return items
 	end}
 	P["gift" .. n] = {title = "A PRESENT FOR " .. string.upper(who[2]), items = function()
