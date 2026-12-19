@@ -126,6 +126,79 @@ function SOCIAL.askSteady(p)
 	UI.toast("You and " .. p[2] .. " are going steady", "Your other relationships remain intact. More to do: Together, on the page", "gold")
 end
 
+-- ============================================================ dorm visits: both interiors, with a safe return to the street
+local DORMS = {
+	jimmy = {name = "Jimmy's dorm", area = 14, x = -502.2, y = 306.8, z = 31.5, bx = 271.1, by = -122.8, bz = 7.9},
+	hers = {name = "the girls' dorm", area = 35, x = -439, y = 322.4, z = -7.9, bx = 271, by = -25.8, bz = 7.9},
+}
+local GIRL_MODELS = {[48] = true, [3] = true, [25] = true, [38] = true, [14] = true}
+function SOCIAL.canVisitDorm(p) return p and p[6] and GIRL_MODELS[p[3]] or false end
+function SOCIAL.visit() return T.visit end
+local function releaseVisit(v)
+	if not v then return end
+	if T.visit == v then T.visit = nil end
+	STREET.guest(nil)
+	if yes(PedIsValid, v.ped) then
+		try(PedDismissAlly, gPlayer, v.ped)
+		try(PedClearObjectives, v.ped)
+		try(PedMakeAmbient, v.ped)
+	end
+end
+function SOCIAL.endVisit()
+	local v = T.visit
+	if not v then return end
+	T.visit = nil
+	CreateThread(function()
+		releaseVisit(v)
+		if AreaGetVisible() == v.area and not AreaIsLoading() then
+			try(CameraFade, 400, 0)
+			Wait(450)
+			AreaTransitionXYZ(0, v.back[1], v.back[2], v.back[3])
+			for i = 1, 60 do if not AreaIsLoading() then break end Wait(100) end
+			try(CameraFade, 500, 1)
+		end
+		notify("Dorm visit ended")
+	end)
+end
+function SOCIAL.visitDorm(p, where)
+	if not SOCIAL.canVisitDorm(p) then notify("Only a girlfriend can invite you into her dorm") return end
+	if not SOCIAL.dating(p) then notify("You need to be dating first") return end
+	if T.visit or T.out then notify("Finish the current visit or outing first") return end
+	if not BM.free() or AreaGetVisible() ~= 0 or BM.busy or yes(PlayerIsInAnyVehicle) then notify("Dorm visits are only available while free-roaming on foot") return end
+	local d = DORMS[where]
+	if not d then return end
+	local bx, by, bz = PlayerGetPosXYZ()
+	closeMenu()
+	CreateThread(function()
+		try(CameraFade, 400, 0)
+		Wait(450)
+		AreaTransitionXYZ(d.area, d.x, d.y, d.z)
+		for i = 1, 60 do if not AreaIsLoading() then break end Wait(100) end
+		if AreaGetVisible() ~= d.area then
+			try(CameraFade, 500, 1)
+			notify("Couldn't load " .. d.name)
+			return
+		end
+		local q = SOCIAL.bringPerson(p)
+		if not q then
+			AreaTransitionXYZ(0, bx, by, bz)
+			try(CameraFade, 500, 1)
+			notify(p[2] .. " couldn't make it")
+			return
+		end
+		try(PedSetPedToTypeAttitude, q, 13, 4)
+		try(PedRecruitAlly, gPlayer, q)
+		T.visit = {p = p, ped = q, area = d.area, back = {bx, by, bz}}
+		STREET.guest(q)
+		try(CameraFade, 500, 1)
+		UI.toast(p[2], where == "jimmy" and "Welcome to my place!" or "Come on in, Jimmy.", "phone")
+	end)
+end
+local function runVisit()
+	local v = T.visit
+	if v and (AreaGetVisible() ~= v.area or yes(MissionActive) or not yes(PedIsValid, v.ped)) then releaseVisit(v) end
+end
+
 -- ============================================================ bringing somebody along
 local function findPerson(p, x, y)
 	local found, best
@@ -364,6 +437,7 @@ function SOCIAL.update(now)
 	T.t = now + 500
 	runOuting(now)
 	runRide(now)
+	runVisit()
 	invites(now)
 	quarrels(now)
 end
