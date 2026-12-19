@@ -142,6 +142,7 @@ function SOCIAL.canVisitDorm(p) return p and p[6] and GIRL_MODELS[p[3]] or false
 function SOCIAL.visit() return T.visit end
 local function releaseVisit(v)
 	if not v then return end
+	if T.holding and T.holding.ped == v.ped and SOCIAL.stopHolding then SOCIAL.stopHolding() end
 	if T.visit == v then T.visit = nil end
 	STREET.guest(nil)
 	if yes(PedIsValid, v.ped) then
@@ -255,6 +256,7 @@ function SOCIAL.kiss(p)
 	local px, py = PedGetPosXYZ(q)
 	if not px or (px - x) * (px - x) + (py - y) * (py - y) > 9 then notify("Move closer first") return end
 	if BM.busy or yes(MissionActive) or yes(PlayerIsInAnyVehicle) then notify("Not right now") return end
+	if T.holding and T.holding.p == p then SOCIAL.stopHolding() end
 	closeMenu()
 	T.kiss = true
 	CreateThread(function()
@@ -360,6 +362,7 @@ end
 -- ============================================================ going out
 local function endOuting(text, good)
 	local o = T.out
+	if o and T.holding and T.holding.ped == o.ped and SOCIAL.stopHolding then SOCIAL.stopHolding() end
 	T.out = nil
 	if not o then return end
 	STREET.guest(nil)
