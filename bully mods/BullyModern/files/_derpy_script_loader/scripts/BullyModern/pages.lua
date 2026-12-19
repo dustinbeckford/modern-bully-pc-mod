@@ -75,7 +75,7 @@ for n, p in ipairs(SOCIAL.PEOPLE) do
 			else
 				table.insert(items, {label = "Break up", run = function() SOCIAL.askDating(who) end, side = bar, desc = "End this dating relationship. Other relationships are unaffected."})
 				table.insert(items, {label = "Ask to go steady", run = function() SOCIAL.askSteady(who) end, side = bar,
-					desc = "Needs 70 % friendship. Makes this girlfriend your active companion. " .. who[2] .. ": " .. TOGETHER.about(who)})
+					desc = "Needs 70 % friendship. Makes this partner your active companion. " .. who[2] .. ": " .. TOGETHER.about(who)})
 			end
 		end
 		if SOCIAL.dating(who) then
