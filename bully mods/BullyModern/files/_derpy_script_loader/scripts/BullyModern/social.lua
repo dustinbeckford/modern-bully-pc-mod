@@ -19,22 +19,52 @@ SOCIAL.GIFTS = {{"Flowers", 500}, {"Chocolates", 600}, {"Comic", 400}, {"Book", 
 local STEPS = {{85, "Best friend"}, {60, "Close friend"}, {30, "Friend"}, {10, "Acquaintance"}, {0, "Stranger"}}
 
 local function entry(p)
-	local all = LIFE.data().people
+	local d, all = LIFE.data(), LIFE.data().people
 	if type(all[p[1]]) ~= "table" then all[p[1]] = {like = 5, day = 0} end
-	return all[p[1]]
+	local e = all[p[1]]
+	-- Migrate the old single-steady save into the per-person relationship record.
+	if d.steady == p[1] and not e.relationship then e.relationship = "steady" end
+	e.jealousy = math.max(0, math.min(100, e.jealousy or 0))
+	return e
 end
 SOCIAL.entry = entry
-function SOCIAL.steady(p) return LIFE.data().steady == p[1] end
-function SOCIAL.like(p) return SOCIAL.steady(p) and 100 or entry(p).like end -- always, whatever happens in the story
+function SOCIAL.steady(p) return entry(p).relationship == "steady" or LIFE.data().steady == p[1] end
+function SOCIAL.dating(p) local r = entry(p).relationship return r == "dating" or r == "steady" or LIFE.data().steady == p[1] end
+function SOCIAL.like(p) return SOCIAL.steady(p) and 100 or entry(p).like end
 function SOCIAL.status(p)
 	if SOCIAL.steady(p) then return "Going steady" end
+	if SOCIAL.dating(p) then return "Dating" end
 	for _, s in ipairs(STEPS) do if SOCIAL.like(p) >= s[1] then return s[2] end end
 end
-function SOCIAL.bonus() if LIFE.data().steady then return 1.1 end return 1 end
+function SOCIAL.activePartner()
+	local d = LIFE.data()
+	if d.steady then for _, p in ipairs(SOCIAL.PEOPLE) do if p[1] == d.steady and SOCIAL.steady(p) then return p end end end
+	for _, p in ipairs(SOCIAL.PEOPLE) do if SOCIAL.steady(p) then d.steady = p[1] return p end end
+	d.steady = nil
+end
+function SOCIAL.bonus()
+	for _, p in ipairs(SOCIAL.PEOPLE) do if SOCIAL.steady(p) then return 1.1 end end
+	return 1
+end
+function SOCIAL.jealousy(p)
+	for _, q in ipairs(SOCIAL.PEOPLE) do
+		if q ~= p and SOCIAL.dating(q) then
+			local e, before = entry(q), entry(q).jealousy or 0
+			e.jealousy = math.min(100, before + 12)
+			if before < 40 and e.jealousy >= 40 then
+				e.like = math.max(0, e.like - 3)
+				UI.toast(q[2], "I heard you were out with " .. p[2] .. "...", "phone")
+			end
+		end
+	end
+end
 local function change(p, n)
 	if SOCIAL.steady(p) then return end
 	local e, before = entry(p), SOCIAL.status(p)
-	if n > 0 then n = n * (1 + 0.25 * LIFE.perk("charm")) end
+	if n > 0 then
+		n = n * (1 + 0.25 * LIFE.perk("charm"))
+		e.jealousy = math.max(0, e.jealousy - math.max(1, math.floor(n / 2)))
+	end
 	e.like = math.max(0, math.min(100, e.like + n))
 	if SOCIAL.status(p) ~= before and n > 0 then UI.toast(p[2] .. ": " .. SOCIAL.status(p), "You get on better and better", "gold") end
 end
@@ -64,20 +94,36 @@ function SOCIAL.gift(p, g)
 	if g[1] == p[4] then change(p, 9) UI.toast(p[2], "My favourite! Thank you, Jimmy!", "phone")
 	else change(p, 4) UI.toast(p[2], "Oh, thanks. That's nice of you.", "phone") end
 end
+function SOCIAL.askDating(p)
+	local e = entry(p)
+	if SOCIAL.steady(p) then UI.toast(p[2], "We're going steady. End that relationship first.", "phone") return end
+	if SOCIAL.dating(p) then
+		e.relationship, e.jealousy = nil, 0
+		e.like = math.max(0, e.like - 8)
+		notify("You and " .. p[2] .. " have broken up")
+		return
+	end
+	if e.like < 60 then UI.toast(p[2], "Let's get to know each other a little better first.", "phone") return end
+	e.relationship, e.jealousy = "dating", 0
+	UI.toast("You and " .. p[2] .. " are dating", "You can build this relationship while getting to know other people too.", "gold")
+end
 function SOCIAL.askSteady(p)
+	local e, d = entry(p), LIFE.data()
 	if SOCIAL.steady(p) then
-		LIFE.data().steady = nil
-		entry(p).like = 85
+		e.relationship = nil
+		e.like = 85
+		if d.steady == p[1] then d.steady = nil end
+		SOCIAL.activePartner()
 		notify("You and " .. p[2] .. " are just friends now")
 		return
 	end
-	if entry(p).like < 70 then UI.toast(p[2], "I like you, but let's get to know each other first.", "phone") return end
-	local old = LIFE.data().steady
-	for _, q in ipairs(SOCIAL.PEOPLE) do if q[1] == old then entry(q).like = 50 end end
-	LIFE.data().steady = p[1]
-	entry(p).like = 100
+	if not SOCIAL.dating(p) then UI.toast(p[2], "Let's start dating first.", "phone") return end
+	if e.like < 70 then UI.toast(p[2], "I like you, but let's get to know each other first.", "phone") return end
+	e.relationship = "steady"
+	d.steady = p[1] -- the most recently chosen steady partner is the active companion
+	e.like = 100
 	LIFE.earn(200)
-	UI.toast("You and " .. p[2] .. " are going steady", "From now on always on your side. More to do: Together, on the page", "gold")
+	UI.toast("You and " .. p[2] .. " are going steady", "Your other relationships remain intact. More to do: Together, on the page", "gold")
 end
 
 -- ============================================================ bringing somebody along
@@ -176,6 +222,7 @@ function SOCIAL.goOut(p, place, invited, mode, more) -- mode: "stay", "day" with
 		try(PedSetPedToTypeAttitude, q, 13, 4)
 		try(PedRecruitAlly, gPlayer, q)
 		T.out = {p = p, ped = q, t = GetTimer(), invited = invited, mode = mode, more = more or {}}
+		if SOCIAL.dating(p) and mode ~= "race" then SOCIAL.jealousy(p) end
 		STREET.guest(q)
 		if not place then UI.toast(p[2], "I'm with you. Where are we going?", "phone") return end
 		heading(T.out, place)
@@ -306,7 +353,7 @@ local function quarrels(now)
 		end
 	end
 end
-SOCIAL.env = {apply = function() LIFE.apply() end, partner = function() local id = LIFE.data().steady if id then for _, p in ipairs(SOCIAL.PEOPLE) do if p[1] == id then return p end end end end,
+SOCIAL.env = {apply = function() LIFE.apply() end, partner = function() return SOCIAL.activePartner() end,
 	name = function(p) return p[2] end, is = function(q, p) local ok, m = try(PedGetModelId, q) return ok and m == p[3] end, once = today, did = SOCIAL.did, out = function() return T.out end,
 	places = function() return SOCIAL.places() end, favourite = function(p) return SOCIAL.favourite(p) end, pay = function(c) return GARAGE.pay(c) end, give = function(c) giveMoney(c) end, close = function() closeMenu() end,
 	go = function(p, l, mode) local place = l and table.remove(l, 1) SOCIAL.goOut(p, place, true, mode, l) end, job = function(f) CreateThread(function() f(Wait) end) end,
