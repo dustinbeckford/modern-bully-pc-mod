@@ -198,7 +198,8 @@ P.controls = {title = "FIGHTER CONTROLS", items = function()
 	row("Kicks and uppercut", "Stick + " .. tr, "Forward and sideways are kicks, for Tekken fighters the start of a string; back is an uppercut. For Kazuya back is the unblockable: slow, but no guard stops it.")
 	row("Out of a dash", "Forward x2, button", "A running punch or knee. Tekken fighters: light is the Wind God Fist (at once: electric), special their low, heavy the 10-hit combo.")
 	row("10-hit combo", "Dash, " .. tr, "Tekken fighters. Then one press of any button for each of the other nine blows.")
-	row("Captain Falcon", sq .. ", " .. tr, "While they are in the air: light is an up air, up to four, heavy the knee. Press it right after a hit, or it is a weak one.")
+	row("Captain Falcon", sq .. ", " .. tr, "While they are in the air: light is an up air, up to four, heavy the knee. Press it right after a hit, or it is a weak one. In a jump, heavy is the stomp; stick forward the knee, back the back air.")
+	row("Rock Lee", sq .. " x4, stick", "The fifth blow with the stick: up is a launcher, down breaks a guard, sideways the nunchaku rush.")
 	row("Somebody else", "Stick at him", "Attack with the stick towards a second enemy: hits him, and the lock stays.")
 	row("Guard", "hold " .. gu, "R1 or R2. Blows hardly hurt, and Jimmy stays on his feet. Grabs go through a guard: step away from those.")
 	row("Parry", gu .. " just in time", "Guard right before the blow lands: they stumble, power goes up, and your next hit is a counter.")
@@ -371,10 +372,7 @@ end}
 -- ============================================================ world, cheats, settings
 P.t_world = {title = "WORLD", items = function()
 	return {link("Time", "time"),
-		{label = "Next weather", run = function()
-			BM.weather = math.mod((BM.weather or 0) + 1, 6)
-			if BM.try(WeatherSet, BM.weather) then notify("Weather " .. BM.weather + 1 .. " of 6") end
-		end},
+		OPTIONS.weatherItem(), link("Difficulty", "difficulty"),
 		cycle("Prefects and police", "st_smart", STREET.SMART, tostring), toggle("Smarter students", "st_people"), toggle("Crashes hurt", "st_crash"),
 		toggle("People can drag you out", "car_drag"), toggle("Friends ride along", "st_ride"), toggle("Dorm rooms open", "st_dorm"), toggle("No 2AM pass-out", "no_forced_sleep"), toggle("Health regen", "health_regen"),
 		toggle("Fast trouble cooldown", "fast_heat_decay")}
@@ -385,7 +383,7 @@ P.t_settings = {title = "SETTINGS", items = function()
 		cycle("Menu colour", "ui_accent", BM.names(UI.ACCENTS), tostring), cycle("Menu font", "ui_font", UI.FONTS, tostring),
 		{label = "First person", value = function() return S.first_person and "On" or "Off" end, run = function() BM.setFirstPerson(not S.first_person) end},
 		cycle("Speedometer", "st_speedo", STREET.UNITS, tostring),
-		cycle("HUD", "hud_style", HUD.STYLES, tostring), toggle("Weapon wheel", "wheel"), link("Phone options", "p_options")}
+		cycle("HUD", "hud_style", HUD.STYLES, tostring), link("HUD and menu", "o_hud"), toggle("Weapon wheel", "wheel"), link("Phone options", "p_options")}
 end}
 
 -- ============================================================ what the entries mean
@@ -424,7 +422,6 @@ BM.DESC = {
 	["Fighting style"] = "Fight like the boxers, the greasers, Russell, Gary and others.",
 	["Unlocks and money"] = "Moves, clothes, items, money.",
 	["Time"] = "Skip hours or stop the clock.",
-	["Next weather"] = "Goes through the game's weather.",
 	["Prefects and police"] = "Smart: they tell each other where they saw you and block better. Hard: faster, and they search longer.",
 	["Smarter students"] = "Friends step in, beaten ones run, gang members block.",
 	["Crashes hurt"] = "Hitting a wall costs health; people you hit fall.",
@@ -441,7 +438,7 @@ BM.DESC = {
 	["Jin Kazama"] = "Flick the stick, then attack: Wind Hook Fist, electric in the same instant. Stick back + attack: sweep. Hold attack: Suigetsu Strike. Hold with the stick for more; see Combo practice.",
 	["Heihachi Mishima"] = "Flick the stick, then attack: Wind God Fist, electric in the same instant. Stick back + attack: sweep. Hold attack: Demon Breath. Hold with the stick for more; see Combo practice.",
 	["Ryu"] = "Flick the stick, then attack: Hadouken, from a distance too. Flick and hold: Shoryuken. Stick back + attack: sweep. Hold attack: Focus Attack. Hold with the stick for more; see Combo practice.",
-	["Captain Falcon"] = "Flick the stick, then attack: Raptor Boost. Flick and hold: Falcon Kick. Stick back + attack: sweep. Hold attack: FALCON PUNCH. Hold with the stick for more; see Combo practice.",
+	["Captain Falcon"] = "Flick the stick, then attack: Raptor Boost. Flick and hold: Falcon Kick. Stick back + attack: Down Tilt, a launcher. Hold attack: FALCON PUNCH. Hold with the stick for more; see Combo practice.",
 	["Mario"] = "Flick the stick, then attack: Fireball, from a distance too. Flick and hold: Super Jump Punch. Stick back + attack: Down Tilt. Hold attack: Forward Smash. With advanced targeting the right stick does the smash attacks; see Combo practice.",
 	["Combo system"] = "Tap, hold: launcher, then hit them in the air. Tap, tap, hold: finisher. Three taps, hold: stuns them. Attack right after a dodge with X: counter.",
 	["Fighter controls"] = "While you are locked on: light, heavy, special, jump, guard, throws and a power meter. D-pad left or right switches it during a fight.",
@@ -460,6 +457,7 @@ BM.DESC = {
 	["Phone options"] = "Calls, and how the phone opens.",
 	["Short D-pad Up opens it"] = "Outdoors and outside of missions. Holding it still recruits and bribes. Off: open the phone from the menu, Friends.",
 	["Calls"] = "How often somebody calls. Off: friends send messages instead.",
+	["Rock Lee"] = "Nine-hit combo with three ways on after the fourth blow, Leaf Whirlwind, Primary Lotus, and the gates as his super.",
 	["Paul Phoenix"] = "Deathfist, Phoenix Smasher, and his own 10-hit combo out of a dash.",
 	["King"] = "Throws that go through a guard, Shining Wizard, and his own 10-hit combo out of a dash.",
 	["Lock-on button"] = "Tap or hold: tap the targeting button to stay locked on and tap again to let go, or hold it. Hold: only while you hold it. Press: every press switches it.",

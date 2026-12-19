@@ -20,7 +20,11 @@ display_mode fullscreen      # fullscreen / windowed / borderless
 [GRAPHICS]
 fov 0                        # 0 = game default, otherwise 60-110 (experimental)
 letterbox false              # cinematic black bars
-hud_style Modern             # Modern (health and power bars, trouble, weapon, strong moves; the game's own in missions) / Classic
+hud_style Modern             # Modern (health and power bars, trouble, weapon, strong moves; the game's own in missions) / Classic / Hidden
+hud_bars true                # parts of the modern HUD: health and power
+hud_stars true               # trouble
+hud_weapon true              # weapon and ammo
+hud_back 1                   # the plates behind it: 0 / 0.5 / 1
 show_hud true                # clock + money in the top-right corner
 hud_24h false
 hud_scale 0.9
@@ -52,6 +56,10 @@ heat_decay_interval 3000
 heat_decay_delay 10000
 no_forced_sleep false        # true = Jimmy won't pass out at 2AM
 max_pins 8
+hit_take 1                   # damage Jimmy takes: 0.25 / 0.5 / 0.75 / 1 / 1.5 / 2 / 3
+hit_give 1                   # damage he deals: 0.5 / 0.75 / 1 / 1.25 / 1.5 / 2 / 3
+weather Bully's own          # Bully's own / Sunny / Cloudy / Rain / Fog / Bright sun / Storm
+day_length Normal            # Half / Normal / Twice as long / 4x as long / 8x as long
 
 [WAYPOINT]
 wp_hud true                  # one line of directions under the map
@@ -89,9 +97,11 @@ t_steer 1                    # steering
 [MENU]
 ui_accent Gold                # Gold / Cyber yellow / Pink / Cyan / Green / Red / Blue
 ui_font Bahnschrift            # Bahnschrift / Segoe UI Semibold / Arial
+ui_dim Normal                 # behind the menu: See-through / Normal / Dark
+ui_notes Normal               # how long messages stay: Short / Normal / Long
 
 [FIGHTING]
-fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Mishima (Kazuya) / Jin Kazama / Heihachi Mishima / Ryu / Captain Falcon / Mario / Paul Phoenix / King / My style / Jimmy (original)
+fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Mishima (Kazuya) / Jin Kazama / Heihachi Mishima / Ryu / Captain Falcon / Mario / Paul Phoenix / King / Rock Lee / My style / Jimmy (original)
 fight_missions true          # fighting styles work in missions too (never in lessons that wait for Jimmy's own moves)
 fight_advanced true          # fighter controls while locked on: light, heavy, special, jump, guard, throws, power meter (D-pad left/right switches)
 fight_camera Fight club      # the fight from the side: Off / Fight club / Always

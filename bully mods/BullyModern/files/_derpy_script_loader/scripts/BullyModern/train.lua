@@ -231,5 +231,5 @@ function TRAIN.draw(now)
 		if TRAIN.done(T.trial) then UI.text("Learned", x + w - 0.012, y + h - 0.024, 0.65, "R", 110, 225, 130) end
 	end
 	if S.fight_advanced then UI.text(pad and "L2: lock on" or "Target button: lock on", x + w, y + h + 0.036, 0.75, "R", ar, ag, ab) end
-	UI.text(pad and "D-pad  left / right: combo    up: show me    hold down: menu" or "Arrows  left / right: combo    up: show me    F7: menu", x + w, y + h + 0.01, 0.7, "R", 200, 206, 216)
+	UI.text(pad and "D-pad  left / right: combo    up: show me    hold down: menu" or "Arrows  left / right: combo    up: show me    " .. S.menu_key .. ": menu", x + w, y + h + 0.01, 0.7, "R", 200, 206, 216)
 end

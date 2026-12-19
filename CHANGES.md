@@ -1,3 +1,13 @@
+## Next version (not released yet)
+
+- **Many more options in the pause menu** ("Modern Settings": pause, then F7 or hold D-pad Down): difficulty in four steps or part by part, how hard Jimmy and the others hit, weather, the hour, the length of a day, size and parts of the HUD or none at all, menu look, keyboard keys, vehicles, people and phone, and a reset of everything.
+- **New fighting style: Rock Lee**, after Naruto Storm Generations. A nine-hit combo with three ways on after the fourth blow, six hits in the air, dash kicks, Leaf Whirlwind, Primary Lotus, and the gates as his super.
+- **Captain Falcon and Mario rebuilt after Smash Bros. Melee:** its damage, its jabs, tilts and smash attacks, and their own attacks in a jump and in the air. New moves: Down Smash, Back Air and Up Smash for Falcon, Mario Tornado, Drill Kicks, Back Throw and up airs for Mario.
+- **New animations for these three:** Jimmy's own charged kicks, shoulder charge and knockout punch, Gary's punches, and Johnny's roundhouse and axe kick. They land sooner than the moves the other styles use. If the game refuses one, a move that is known to work comes instead.
+- **Fixed:** after a launcher, the next press sometimes ignored the stick and did the plain heavy move.
+
+Tested against a mock of the game only, not yet in the real game.
+
 ## 3.3
 
 Unpack `BullyModern.zip` and run `INSTALL.bat`. It includes everything from the versions below.

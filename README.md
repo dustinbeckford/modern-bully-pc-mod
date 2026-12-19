@@ -18,6 +18,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 
 **In-game mod menu**
 - **Opening it:** in free roam, hold **D-pad Down** or press **F7**. While the game is paused, the same opens the "Modern Settings" panel.
+- **Modern Settings in the pause menu:** difficulty (Easy, Normal, Hard, Brutal, or every part by itself), weather, the hour and the length of a day, HUD and menu look, graphics, controller, keyboard keys, vehicles, people and phone, gameplay and cheats, and a reset of all settings.
 - **In the main menu too:** on the title screen, press **F7** or hold **D-pad Down** to change graphics, controller, gameplay and cheat settings before you load a game.
 - **Eight tabs:** Map, Friends, Activities, Garage, Jimmy, World, Cheats, Settings. Every entry is explained on the right. Choose the colour and font under Settings.
 - **Navigation:** Up/Down to move, **Cross** to select, **Circle** to go back, Left/Right to change values, **L1/R1** (Q/E) to change tabs, L2/R2 (PgUp/PgDn) to jump a page.
@@ -25,7 +26,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Nine apps: Messages, Contacts, Map, Jobs, Garage, Fighting, Camera, Jimmy and Settings. Four wallpapers.
   - Messages are kept as conversations. Friends, the courier office and the fight club write and call you: D-pad Up answers, D-pad Down ignores.
   - It goes away when somebody hits Jimmy. Settings in the phone: how often people call, or whether D-pad Up opens it at all.
-- **Modern HUD:** slim health and power bars, clock, money, weapon and ammo, stars for trouble, and the street map. It replaces the game's own outside missions. "HUD" under Settings: Modern or Classic.
+- **Modern HUD:** slim health and power bars, clock, money, weapon and ammo, stars for trouble, and the street map. It replaces the game's own outside missions. "HUD" under Settings: Modern, Classic or Hidden. Size, background and each part can be changed.
 - **Weapon wheel:** hold **D-pad Left** (left arrow), pick with the right stick or the mouse, Circle (Space) for the next weapon in a slot, let go to take it. A quick tap goes back to the weapon before.
 - **Garage:** make any bike, scooter or car your own (get in, then Garage > Make this vehicle mine), or buy one.
   - It stays where you leave it, with its paint and its own tuning, and is there again after you save and load.
@@ -49,7 +50,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Each part can be turned off, and distances can be in metres or feet.
 - **Objectives explained:** when a mission gives you an objective, the mod explains what to do in plain language and guides you to its marker. Pause and open **Objective** to read it again.
 - **Fast Travel:** 46 landmarks grouped by district, your waypoint, and locations you pin yourself.
-- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, Mario, Paul Phoenix, King, or his original moves. All are made of the game's own fighters' moves.
+- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, Mario, Paul Phoenix, King, Rock Lee, or his original moves. All are made of the game's own fighters' moves.
 - **X to dodge:** with auto defence off, press X just as a punch or kick comes. It also dodges grabs. If you are already held, X in the first moment breaks you free. With "Reverse grabs of adults" on, prefects, police and other adults are thrown to the ground instead.
   - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack.
   - **Lock-on:** tap the target button to stay on an opponent up to 25 metres away until you tap it again, or hold it ("Lock-on button" in the menu). Attacks from up to 7 metres away rush at them. A flick of the right stick goes to the next one on that side, a click of it (or Tab) to the next one round.
@@ -230,8 +231,8 @@ Extra damage below 30% health (rage). In missions nobody is launched or tripped,
 
 ## Jin, Heihachi, Ryu and Captain Falcon
 
-These four use the same inputs. Jin and Heihachi are modelled on Tekken 8, Ryu and Captain Falcon on Smash Bros. Ultimate.
-As with Kazuya, the movements are the closest ones Bully's own fighters have.
+These four use the same inputs. Jin and Heihachi are modelled on Tekken 8, Ryu on Smash Bros. Ultimate,
+Captain Falcon on Smash Bros. Melee. As with Kazuya, the movements are the closest ones Bully's own fighters have.
 
 | Input | Jin Kazama | Heihachi Mishima | Ryu | Captain Falcon |
 |---|---|---|---|---|
@@ -239,14 +240,18 @@ As with Kazuya, the movements are the closest ones Bully's own fighters have.
 | Flick, then Square | Wind Hook Fist | Wind God Fist | Hadouken | Raptor Boost |
 | Flick and Square together | Electric Wind Hook Fist | Electric Wind God Fist | Shakunetsu Hadouken | Raptor Boost |
 | Flick, then hold | Thrusting Uppercut | Thunder God Fist | Shoryuken | Falcon Kick |
-| Stick back + Square | Right Sweep | Eishomon | Low kick | Low kick |
+| Stick back + Square | Right Sweep | Eishomon | Low kick | Down Tilt: launches them |
 | Stick back + hold | Crouching Uppercut | Ascension Upper | Heavy hook | Falcon Dive |
-| Stick up + hold | Left Axe Kick | Left Splits Kick | Joudan Sokutou Geri | Knee Smash |
-| Stick sideways + hold | Spinning Sidekick | Otoko Geri | Tatsumaki Senpukyaku | Roundhouse |
+| Stick up + hold | Left Axe Kick | Left Splits Kick | Joudan Sokutou Geri | Up Smash |
+| Stick sideways + hold | Spinning Sidekick | Otoko Geri | Tatsumaki Senpukyaku | Forward Smash |
 
 The Hadouken hits from up to eleven metres.
 
-**Mario** is modelled on Smash Bros. Ultimate too ([frame data](https://ultimateframedata.com/mario)):
+**Captain Falcon** with the fighter controls: the right stick does the smash attacks. Stick forward or sideways with Square are his tilts,
+sideways with Triangle the Down Smash. In a jump, Triangle is the stomp, with the stick forward the knee, back the back air. The knee is
+only strong right after a hit.
+
+**Mario** is modelled on Smash Bros. Melee too. With the fighter controls he has his tilts, up airs and a meteor punch in the air as well:
 
 | Move | Input | With advanced targeting |
 |---|---|---|
@@ -255,5 +260,26 @@ The Hadouken hits from up to eleven metres.
 | Cape: stuns | Stick sideways + hold | Sideways + Circle |
 | Forward Smash | Hold Square | Triangle, or right stick left/right |
 | Up Smash | Stick back + hold | Right stick up |
-| Down Smash | Stick up + hold | Back + Circle, or right stick down |
+| Down Smash | Stick up + hold | Right stick down |
+| Mario Tornado: launches them | | Back + Circle |
 | Down Tilt | Stick back + Square | Back + Square |
+
+## Rock Lee
+
+Modelled on the young Lee of Naruto Storm Generations: the order of his punches and kicks, what each blow does, and the three ways his
+combo goes on. The movements are Bully's own here too, so the nunchaku are only fists.
+
+| Move | With the fighter controls |
+|---|---|
+| Strong Fist, nine hits | Square x9 |
+| After the fourth hit: launcher | Triangle, or stick up + Square, then Square x3 |
+| After the fourth hit: guard breaker | Stick down + Square, then Square x2 |
+| After the fourth hit: nunchaku rush, launches them | Stick sideways + Square, then Square x11 |
+| In the air: up to five hits, then down | Square, Triangle ends it |
+| Dash kicks | Dash, then Square x4 |
+| Leaf Whirlwind, two kicks | Circle |
+| Primary Lotus: up, and down again | Up + Circle |
+| Rising kick: launches them | Back + Circle |
+| The gates, ten hits | Guard + Triangle with full power |
+
+Without the fighter controls: tap for the nine hits, hold the fifth for the launcher, flick and tap for Leaf Whirlwind, flick and hold for Primary Lotus.

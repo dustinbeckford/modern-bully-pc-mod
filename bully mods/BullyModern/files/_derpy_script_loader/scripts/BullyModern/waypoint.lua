@@ -935,7 +935,7 @@ function WP.draw(now)
 	drawObjective(now)
 	if WP.target and S.wp_hud then drawDirections() end
 	-- the game has a small map of its own, so this one only comes up when there is somewhere to go (or in its place, with the modern HUD)
-	if S.wp_minimap ~= "Off" and (WP.target or S.wp_minimap == "Always" or HUD.modern()) and AreaGetVisible() == 0 then drawMinimap() end
+	if S.wp_minimap ~= "Off" and (S.hud_style ~= "Hidden" or BM.yes(MissionActive)) and (WP.target or S.wp_minimap == "Always" or HUD.modern()) and AreaGetVisible() == 0 then drawMinimap() end
 end
 
 -- ============================================================ full map

@@ -193,6 +193,7 @@ COMBAT.start({guard = FIGHT.guarding, shout = shout, side = function() return F.
 		try(SoundPlay2D, "ButtonUp")
 	end,
 	button = BM.down,
+	refused = function(path) BM.store("moves_refused", path) end, -- so that it can be looked up afterwards
 	lock = function(on) -- everything but Square, Triangle, Circle, Cross, R1, R2, D-pad left/right and the right stick
 		if on then try(PlayerLockButtonInputsExcept, true, 2, 3, 4, 5, 10, 11, 14, 15, 16, 17, 24) else try(PlayerLockButtonInputsExcept, false) end
 	end,

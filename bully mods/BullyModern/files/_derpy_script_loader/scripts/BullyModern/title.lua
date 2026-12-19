@@ -28,7 +28,7 @@ local PAGES = {
 		{"First person: hide body", "fp_hide_body", false},
 		{"First person: head movement", "fp_head", "Steady", {"Steady", "Natural"}, plain},
 		{"Cinematic letterbox", "letterbox", false},
-		{"HUD", "hud_style", "Modern", {"Modern", "Classic"}, plain},
+		{"HUD", "hud_style", "Modern", {"Modern", "Classic", "Hidden"}, plain},
 		{"Clock and money", "show_hud", true},
 		{"24-hour clock", "hud_24h", false},
 		{"HUD size", "hud_scale", 0.9, {0.7, 0.8, 0.9, 1.0, 1.2, 1.4}, pct},
@@ -46,6 +46,9 @@ local PAGES = {
 		{"Swap Cross / Circle", "pad_swap_confirm", false},
 	}},
 	{"Gameplay", {
+		{"Damage Jimmy takes", "hit_take", 1, {0.25, 0.5, 0.75, 1, 1.5, 2, 3}, pct},
+		{"Damage Jimmy deals", "hit_give", 1, {0.5, 0.75, 1, 1.25, 1.5, 2, 3}, pct},
+		{"Length of a day", "day_length", "Normal", {"Half", "Normal", "Twice as long", "4x as long", "8x as long"}, plain},
 		{"Triangle takes any car", "tri_cars", true},
 		{"People can drag you out", "car_drag", true},
 		{"Car power", "car_power", 1, {1, 1.5, 2, 3}, function(v) return "x" .. v end},
@@ -68,7 +71,7 @@ local PAGES = {
 		{"Money multiplier", "money_mult", 1, {1, 2, 3, 5, 10}, function(v) return "x" .. v end},
 	}},
 	{"Fighting", {
-		{"Fighting style", "fight_style", "Brawler", {"Brawler", "Boxer (Derby)", "Greaser (Johnny)", "Bully (Russell)", "Jock", "Dropout", "Gary", "Mishima (Kazuya)", "Jin Kazama", "Heihachi Mishima", "Ryu", "Captain Falcon", "Mario", "Jimmy (original)", "My style", "Paul Phoenix", "King"}, plain},
+		{"Fighting style", "fight_style", "Brawler", {"Brawler", "Boxer (Derby)", "Greaser (Johnny)", "Bully (Russell)", "Jock", "Dropout", "Gary", "Mishima (Kazuya)", "Jin Kazama", "Heihachi Mishima", "Ryu", "Captain Falcon", "Mario", "Jimmy (original)", "My style", "Paul Phoenix", "King", "Rock Lee"}, plain},
 		{"Fighting style in missions", "fight_missions", true},
 		{"Fighter controls", "fight_advanced", true},
 		{"Fight camera", "fight_camera", "Fight club", {"Off", "Fight club", "Always"}, plain},
@@ -207,7 +210,7 @@ local function draw()
 		open, page, queue = false, nil, {}
 		return
 	end
-	if key("F7") then table.insert(queue, open and "close" or "open") end
+	if key(values.menu_key or "F7") then table.insert(queue, open and "close" or "open") end
 	if open then
 		for what, k in pairs(KEYS) do if key(k) then press("key", what) end end
 		if key("ESCAPE") then press("key", "back") end
@@ -220,7 +223,7 @@ local function draw()
 		elseif open then act(what) end
 	end
 	if not open then
-		text("Modern Settings:  F7  /  hold D-pad " .. (values.menu_button == 2 and "Up" or "Down"), 0.5, 0.945, 0.75, "C", 255, 220, 90)
+		text("Modern Settings:  " .. (values.menu_key or "F7") .. "  /  hold D-pad " .. (values.menu_button == 2 and "Up" or "Down"), 0.5, 0.945, 0.75, "C", 255, 220, 90)
 		return
 	end
 	local list = rows()

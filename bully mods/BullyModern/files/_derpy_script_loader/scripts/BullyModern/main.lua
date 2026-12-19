@@ -41,6 +41,10 @@ DEFAULTS = {
 	heat_decay_interval = cfgNum("heat_decay_interval", 3000),
 	heat_decay_delay = cfgNum("heat_decay_delay", 10000),
 	no_forced_sleep = cfgBool("no_forced_sleep", false),
+	hit_take = cfgNum("hit_take", 1),             -- damage Jimmy takes (options.lua)
+	hit_give = cfgNum("hit_give", 1),             -- damage he deals
+	weather = cfgPick("weather", "Bully's own", {"Bully's own", "Sunny", "Cloudy", "Rain", "Fog", "Bright sun", "Storm"}),
+	day_length = cfgPick("day_length", "Normal", {"Half", "Normal", "Twice as long", "4x as long", "8x as long"}),
 	menu_key = cfgStr("menu_key", "F7"),
 	menu_hold_ms = cfgNum("menu_hold_ms", 500),
 	menu_button = cfgNum("menu_button", 3), -- 3 = D-pad down, 2 = D-pad up
@@ -79,7 +83,11 @@ DEFAULTS = {
 	fight_knock = cfgBool("fight_knock", true),       -- heavy blows send them sliding (ninja.lua)
 	fight_stun = cfgBool("fight_stun", true),         -- strong blows leave them dazed
 	-- the HUD, the weapon wheel and the phone
-	hud_style = cfgPick("hud_style", "Modern", {"Modern", "Classic"}),        -- Modern / Classic
+	hud_style = cfgPick("hud_style", "Modern", {"Modern", "Classic", "Hidden"}), -- Modern / Classic / Hidden
+	hud_bars = cfgBool("hud_bars", true),             -- the parts of the modern one: health and power
+	hud_stars = cfgBool("hud_stars", true),           -- trouble
+	hud_weapon = cfgBool("hud_weapon", true),         -- weapon and ammo
+	hud_back = cfgNum("hud_back", 1),                 -- the plates behind it: 0 / 0.5 / 1
 	wheel = cfgBool("wheel", true),                   -- hold D-pad left for the weapon wheel
 	phone_wall = cfgPick("phone_wall", "Sunset", {"Sunset", "Night", "Day", "Colour"}),
 	phone = cfgBool("phone", true),                   -- a short D-pad up opens the phone
@@ -128,6 +136,8 @@ DEFAULTS = {
 	t_steer = cfgNum("t_steer", 1),
 	ui_accent = cfgStr("ui_accent", "Gold"),
 	ui_font = cfgStr("ui_font", "Bahnschrift"),
+	ui_dim = cfgPick("ui_dim", "Normal", {"See-through", "Normal", "Dark"}),
+	ui_notes = cfgPick("ui_notes", "Normal", {"Short", "Normal", "Long"}), -- how long messages stay
 	wp_explain = string.find(cfgStr("wp_explain", "When new"), "^When") and "When new" or cfgStr("wp_explain", "When new"),   -- When new / Always / Off
 }
 LAUNCHER_REV = cfgNum("launcher_rev", 0)
@@ -200,6 +210,15 @@ local function storeSetting(k, v)
 		gSave.settings = gSave.settings or {}
 		gSave.settings[k] = v
 	end
+end
+
+-- everything as it was in the beginning, except the tuning that belongs to one of his vehicles
+local function resetSettings()
+	for k, v in pairs(DEFAULTS) do
+		if not GARAGE.owns(k) then S[k] = v end
+	end
+	if gSave then gSave.settings = {} end
+	gMirror = true
 end
 
 -- ============================================================ helpers
@@ -527,8 +546,8 @@ local function updateSuperJump(now)
 end
 
 local function updateOneHitKO(now)
-	local want = S.one_hit_ko and 100 or LIFE.damage()
-	if want ~= CHEAT.ko or (want > 1 and now - CHEAT.koApplied > 3000) then
+	local want = S.one_hit_ko and 100 or LIFE.damage() * S.hit_give
+	if want ~= CHEAT.ko or (want ~= 1 and now - CHEAT.koApplied > 3000) then
 		CHEAT.ko = want
 		CHEAT.koApplied = now
 		try(PedSetDamageGivenMultiplier, gPlayer, 2, want)
@@ -1643,7 +1662,7 @@ end}
 -- ============================================================ street life and tuning (street.lua)
 -- speed at the bottom right, with the car's condition under it
 function BM.drawSpeedo()
-	if gMenuOpen or PHOTO.on() or AreaIsLoading() or yes(GetCutsceneRunning) then return end
+	if gMenuOpen or PHOTO.on() or S.hud_style == "Hidden" or AreaIsLoading() or yes(GetCutsceneRunning) then return end
 	local v, unit, hp = STREET.speedo()
 	if not v then return end
 	text(tostring(v), 0.88, 0.80, 2.2, 255, 255, 255, 235)
@@ -1786,6 +1805,14 @@ BM.store = function(k, v) gMirror = true S[k] = v end
 LoadScript("handset.lua")
 LoadScript("phone.lua")
 LoadScript("pages.lua")
+function BM.resetSettings()
+	resetSettings()
+	try(PedSetInfiniteSprint, gPlayer, S.infinite_sprint)
+	applyLetterbox()
+	updateFov()
+	pcall(writePadFile)
+end
+LoadScript("options.lua")
 -- game button ids (XInput layout): 0 left 1 right 2 up 3 down 4 back/share 5 start/options
 -- 6 square 7 cross 8 circle 9 triangle 10 L2 11 L1 12 R2 13 R1 14 L3 15 R3
 local BTN_LEFT, BTN_RIGHT, BTN_UP, BTN_DOWN, BTN_CROSS, BTN_CIRCLE, BTN_L1, BTN_R1 = 0, 1, 2, 3, 7, 8, 11, 13
@@ -1891,8 +1918,8 @@ local function pauseFrame()
 		return
 	end
 	-- hint + open trigger
-	local hint = "Modern Settings:  F7  /  hold D-pad Down"
-	if S.menu_button == 2 then hint = "Modern Settings:  F7  /  hold D-pad Up" end
+	local hint = "Modern Settings:  " .. S.menu_key .. "  /  hold D-pad Down"
+	if S.menu_button == 2 then hint = "Modern Settings:  " .. S.menu_key .. "  /  hold D-pad Up" end
 	text(hint, 0.5, 0.975, 0.6, 255, 220, 90, 230)
 	if IsKeyBeingPressed(S.menu_key) then
 		openMenu("pause")
@@ -1915,10 +1942,12 @@ function newSave()
 	SOCIAL.reset()
 	JOBS.reset()
 	EXTRA.newSave()
+	OPTIONS.newSave()
 	LIFE.apply()
 end
 -- levels, garage, friends, activities
 local function updateLife(now)
+	guard("options", OPTIONS.update, now)
 	guard("progress", LIFE.update, now)
 	guard("friends", SOCIAL.update, now)
 	guard("deliveries", JOBS.update, now)
@@ -1961,6 +1990,7 @@ function main()
 	guard("loading the waypoint", WP.loadSave)
 	guard("loading the unlocks", UNLOCK.loadSave)
 	guard("loading My style", EXTRA.newSave)
+	OPTIONS.newSave()
 	CreateThread(NavThread)
 	local lastSaveTable = gSave
 	applyLetterbox()

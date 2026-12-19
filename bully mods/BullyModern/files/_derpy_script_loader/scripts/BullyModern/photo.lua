@@ -19,6 +19,7 @@ function PHOTO.start()
 end
 function PHOTO.stop()
 	if not P then return end
+	if P.weather then try(WeatherRelease) end -- the one from the settings comes back by itself
 	P = nil
 	try(HUDRestoreVisibility)
 	try(CameraReturnToPlayer)

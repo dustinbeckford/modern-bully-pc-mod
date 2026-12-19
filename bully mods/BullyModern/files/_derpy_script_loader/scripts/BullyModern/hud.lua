@@ -1,6 +1,6 @@
 -- BULLY MODERN - the modern HUD: health and power as slim bars, stars for trouble, clock, money and weapon, and the strong moves with
 -- what they need. It takes the place of the game's own parts, except in missions and minigames: there everything stays as it was.
-HUD = {STYLES = {"Modern", "Classic"}}
+HUD = {STYLES = {"Modern", "Classic", "Hidden"}}
 local try, yes, num = BM.try, BM.yes, BM.num
 -- the game's parts, by their place in its HUD (the same 48 places as on the Vita, all of them in use on the PC): trouble, health, time
 -- of day, radar, money, the clock that comes up when Jimmy should be in class, weapon. Never the social prompts (23 to 37): the game
@@ -42,7 +42,7 @@ local function test(hide)
 	end
 	show(id, false)
 end
-local function ownMap() return S.wp_minimap ~= "Off" and AreaGetVisible() == 0 end -- otherwise the game's radar stays
+local function ownMap() return S.hud_style == "Hidden" or S.wp_minimap ~= "Off" and AreaGetVisible() == 0 end -- otherwise the game's radar stays
 local function meters(hide)
 	test(hide)
 	if not hide then
@@ -71,10 +71,10 @@ end
 function HUD.modern() return H.on or false end
 function HUD.skills() return H.skills or false end
 function HUD.update(now, off)
-	local on = S.hud_style == "Modern" and not yes(MissionActive) and not yes(MinigameIsActive)
+	local on = S.hud_style ~= "Classic" and not yes(MissionActive) and not yes(MinigameIsActive)
 	if not on or not off then meters(on) end
 	H.on = on
-	H.seen = not off and on and now or nil
+	H.seen = not off and on and S.hud_style ~= "Hidden" and now or nil
 	H.skills = H.seen and COMBAT.advanced() and COMBAT.aiming() or false
 end
 
@@ -103,24 +103,27 @@ function HUD.icon(name, x, y, size, r, g, b, a)
 	else box(x - size / asp / 2, y - size / 2, size / asp, size, r, g, b, a or 255) end
 end
 local icon = HUD.icon
+local k = 1 -- "HUD size", 1 = 90%, the size it has always had
+local function plate(x, y, w, h) box(x, y, w, h, 10, 12, 18, 190 * S.hud_back) end
 local function slim(y, pic, part, cuts, r, g, b)
-	local x, w = 0.022, 0.2
-	box(x, y, w, 0.03, 10, 12, 18, 190)
-	icon(pic, x + 0.013, y + 0.015, 0.02, r, g, b)
-	x, w = x + 0.026, w - 0.034
-	box(x, y + 0.011, w, 0.008, 255, 255, 255, 45)
-	if part > 0 then box(x, y + 0.011, w * math.min(1, part), 0.008, r, g, b, 255) end
-	for i = 1, cuts - 1 do box(x + w * i / cuts - 0.001, y + 0.011, 0.002, 0.008, 10, 12, 18, 255) end
+	local x, w = 0.022, 0.2 * k
+	plate(x, y, w, 0.03 * k)
+	icon(pic, x + 0.013 * k, y + 0.015 * k, 0.02 * k, r, g, b)
+	x, w, y = x + 0.026 * k, w - 0.034 * k, y + 0.011 * k
+	local h = 0.008 * k
+	box(x, y, w, h, 255, 255, 255, 45)
+	if part > 0 then box(x, y, w * math.min(1, part), h, r, g, b, 255) end
+	for i = 1, cuts - 1 do box(x + w * i / cuts - 0.001, y, 0.002, h, 10, 12, 18, 255) end
 end
 local RIGHT = 0.978
 local function chip(y, str, r, g, b) -- a line at the top right; the box is as wide as the text
-	local w = 0.012 * string.len(str) * 0.75
-	UI.setFont(1)
+	local w = 0.012 * string.len(str) * 0.75 * k
+	UI.setFont(k)
 	local ok, tw = pcall(MeasureText, str)
 	if ok and type(tw) == "number" and tw > 0 then w = tw end
-	box(RIGHT - w - 0.016, y, w + 0.016, 0.034, 10, 12, 18, 190)
-	UI.text(str, RIGHT - 0.008, y + 0.006, 1, "R", r, g, b)
-	return y + 0.04
+	plate(RIGHT - w - 0.016 * k, y, w + 0.016 * k, 0.034 * k)
+	UI.text(str, RIGHT - 0.008 * k, y + 0.006 * k, k, "R", r, g, b)
+	return y + 0.04 * k
 end
 -- the four buttons as they lie on the pad, each with what it does together with R1 or R2
 local MOVES = {{"square", "THROW", -0.052, 0, 236, 130, 190}, {"triangle", "SUPER", 0, -0.074, 96, 214, 170}, {"circle", "POWER", 0.052, 0, 240, 100, 96}, {"cross", "BREAK", 0, 0.074, 120, 160, 250}}
@@ -150,11 +153,12 @@ end
 function HUD.draw(now)
 	if not H.seen or now - H.seen > 200 or now < H.seen or AreaIsLoading() or yes(GetCutsceneRunning) or yes(IsGamePaused) then return end
 	local ar, ag, ab = UI.accent()
-	if not (S.fight_bars and COMBAT.aiming() and S.fight_advanced) then -- in a fight both are at the top, with the opponent's
+	k = S.hud_scale / 0.9
+	if S.hud_bars and not (S.fight_bars and COMBAT.aiming() and S.fight_advanced) then -- in a fight both are at the top, with the opponent's
 		local hp = (PlayerGetHealth() or 0) / math.max(1, num(PedGetMaxHealth, gPlayer) or 100)
 		if hp < 0.3 then slim(0.028, "heart", hp, 1, 235, 70, 80) else slim(0.028, "heart", hp, 1, 244, 114, 152) end
 		local p = COMBAT.power()
-		if p >= 300 then slim(0.064, "bolt", 1, 3, ar, ag, ab) else slim(0.064, "bolt", p / 300, 3, 84, 160, 246) end
+		if p >= 300 then slim(0.028 + 0.036 * k, "bolt", 1, 3, ar, ag, ab) else slim(0.028 + 0.036 * k, "bolt", p / 300, 3, 84, 160, 246) end
 	end
 	local y = 0.028
 	if S.show_hud then
@@ -163,17 +167,17 @@ function HUD.draw(now)
 		y = chip(y, "$" .. string.format("%.2f", (PlayerGetMoney() or 0) / 100), 120, 214, 140)
 	end
 	local stars = math.min(5, math.ceil((num(PlayerGetPunishmentPoints) or 0) / 60))
-	if stars > 0 then
-		box(RIGHT - 0.092, y, 0.092, 0.034, 10, 12, 18, 190)
+	if stars > 0 and S.hud_stars then
+		plate(RIGHT - 0.092 * k, y, 0.092 * k, 0.034 * k)
 		for i = 1, 5 do
 			local r, g, b = 70, 76, 88
 			if i <= stars then r, g, b = 255, 255, 255 end
-			icon("star", RIGHT - 0.092 + 0.014 + (i - 1) * 0.016, y + 0.017, 0.022, r, g, b)
+			icon("star", RIGHT - (0.078 - (i - 1) * 0.016) * k, y + 0.017 * k, 0.022 * k, r, g, b)
 		end
-		y = y + 0.04
+		y = y + 0.04 * k
 	end
 	local w = num(PedGetWeapon, gPlayer) or -1
-	if w ~= -1 then
+	if w ~= -1 and S.hud_weapon then
 		local str = WHEEL.NAMES[w] or "Weapon"
 		local n = num(PedGetAmmoCount, gPlayer, w)
 		if n and n > 1 then str = str .. "   " .. math.floor(n) end

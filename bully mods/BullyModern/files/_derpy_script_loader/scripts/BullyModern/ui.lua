@@ -76,16 +76,17 @@ end
 local cards = {}
 local KIND = {bad = {255, 85, 75}, phone = {90, 200, 250}}
 function UI.toast(title, body, kind)
-	local now = clock()
+	local now, k = clock(), 1
+	if S.ui_notes == "Short" then k = 0.6 elseif S.ui_notes == "Long" then k = 2 end
 	title = tostring(title)
 	for _, c in ipairs(cards) do
-		if c.title == title and c.body == body then c.ends = now + 3200 return end
+		if c.title == title and c.body == body then c.ends = now + 3200 * k return end
 	end
 	if not body and cards[1] and not cards[table.getn(cards)].body then table.remove(cards) end -- short notes replace each other
 	local lines = {}
 	if body then lines = WP.wrap(body, 36) end
-	local card = {title = title, body = body, heads = WP.wrap(title, 32), lines = lines, kind = kind, t = now, ends = now + 3000}
-	if body then card.ends = now + 5000 end
+	local card = {title = title, body = body, heads = WP.wrap(title, 32), lines = lines, kind = kind, t = now, ends = now + 3000 * k}
+	if body then card.ends = now + 5000 * k end
 	table.insert(cards, card)
 	while table.getn(cards) > 4 do table.remove(cards, 1) end
 end
@@ -242,7 +243,9 @@ function UI.draw(items, title)
 	if gCursor > gScroll + rows then gScroll = gCursor - rows end
 	gScroll = BM.clamp(gScroll, 0, max(0, n - rows))
 	A.t = A.t or now
-	box(0, 0, 1, 1, 6, 8, 14, 185 * BM.clamp((now - A.t) / 160, 0, 1))
+	local dim = 185
+	if S.ui_dim == "See-through" then dim = 110 elseif S.ui_dim == "Dark" then dim = 235 end
+	box(0, 0, 1, 1, 6, 8, 14, dim * BM.clamp((now - A.t) / 160, 0, 1))
 	header()
 	if not pause then tabs() end
 	-- the list, with the way that led here above it
