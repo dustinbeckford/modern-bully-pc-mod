@@ -257,6 +257,7 @@ function SOCIAL.kiss(p)
 	if not px or (px - x) * (px - x) + (py - y) * (py - y) > 9 then notify("Move closer first") return end
 	if BM.busy or yes(MissionActive) or yes(PlayerIsInAnyVehicle) then notify("Not right now") return end
 	if T.holding and T.holding.p == p then SOCIAL.stopHolding() end
+	if SOCIAL.jealousy then SOCIAL.jealousy(p) end
 	closeMenu()
 	T.kiss = true
 	CreateThread(function()
@@ -326,6 +327,7 @@ function SOCIAL.holdHands(p)
 	try(PedFaceObjectNow, gPlayer, q, 2)
 	try(PedFaceObjectNow, q, gPlayer, 2)
 	try(PedRecruitAlly, gPlayer, q, true)
+	if SOCIAL.jealousy then SOCIAL.jealousy(p) end
 	T.holding = {p = p, ped = q}
 	STREET.guest(q)
 	UI.toast(p[2], "You take " .. p[2] .. "'s hand.", "phone")
