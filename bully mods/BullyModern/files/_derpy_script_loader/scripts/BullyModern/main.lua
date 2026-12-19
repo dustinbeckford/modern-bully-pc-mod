@@ -18,6 +18,13 @@ local function cfgStr(key, def)
 	return GetConfigValue(gConfig, key) or def
 end
 
+-- one of a few choices: from config.txt a value of several words may come without the rest, so the first word decides
+local function cfgPick(key, def, list)
+	local _, _, word = string.find(cfgStr(key, def), "^%s*(%S+)")
+	for _, v in ipairs(list) do if word and string.find(v .. " ", word .. " ", 1, true) == 1 then return v end end
+	return def
+end
+
 -- defaults (config.txt), overridden by whatever the player changed in the menu (stored in the save)
 DEFAULTS = {
 	show_hud = cfgBool("show_hud", true),
@@ -57,13 +64,25 @@ DEFAULTS = {
 	fight_advanced = cfgBool("fight_advanced", true), -- locked on: Square light, Triangle heavy, Circle special, Cross jump
 	fight_hints = cfgBool("fight_hints", true),       -- the buttons of it on the screen
 	lk_on = cfgBool("lk_on", true),                   -- lock-on keeps the opponent up to 25 metres away (lock.lua)
-	lk_mode = cfgStr("lk_mode", "Tap or hold"),       -- its button: Tap or hold / Hold / Press
+	lk_mode = cfgPick("lk_mode", "Tap or hold", {"Tap or hold", "Hold", "Press"}),       -- its button: Tap or hold / Hold / Press
 	lk_dash = cfgBool("lk_dash", true),               -- locked on, an attack from up to 7 metres away rushes at the opponent
 	fight_combo = cfgBool("fight_combo", true),       -- launchers, finishers, counters (combat.lua)
-	fight_auto = cfgStr("fight_auto", "Off"),         -- auto combo: Off / Tap / One press
+	fight_auto = cfgPick("fight_auto", "Off", {"Off", "Tap", "One press"}),         -- auto combo: Off / Tap / One press
 	fight_pick = cfgStr("fight_pick", "Best"),        -- which combo that is (names: see the combo guide)
 	drift_points = cfgBool("drift_points", true),     -- points for driving sideways
 	fight_counter = cfgBool("fight_counter", true),   -- the number of hits on the screen
+	lk_auto = cfgPick("lk_auto", "When I attack", {"When I attack", "Always", "Off"}),     -- locks on by itself: When I attack / Always / Off
+	fight_camera = cfgPick("fight_camera", "Fight club", {"Off", "Fight club", "Always"}), -- the fight from the side: Off / Fight club / Always
+	fight_bars = cfgBool("fight_bars", true),         -- health, power and K.O. of a fight
+	fight_foes = cfgPick("fight_foes", "Normal", {"Off", "Normal", "Hard"}),      -- enemies that dodge and hit back: Off / Normal / Hard (foe.lua)
+	fight_knock = cfgBool("fight_knock", true),       -- heavy blows send them sliding (ninja.lua)
+	fight_stun = cfgBool("fight_stun", true),         -- strong blows leave them dazed
+	-- the HUD, the weapon wheel and the phone
+	hud_style = cfgPick("hud_style", "Modern", {"Modern", "Classic"}),        -- Modern / Classic
+	wheel = cfgBool("wheel", true),                   -- hold D-pad left for the weapon wheel
+	phone_wall = cfgPick("phone_wall", "Sunset", {"Sunset", "Night", "Day", "Colour"}),
+	phone = cfgBool("phone", true),                   -- a short D-pad up opens the phone
+	calls = cfgPick("calls", "Now and then", {"Off", "Now and then", "Often"}),          -- Off / Now and then / Often
 	-- graphics
 	fov = cfgNum("fov", 0),             -- 0 = game default
 	letterbox = cfgBool("letterbox", false),
@@ -262,7 +281,7 @@ local function formatClock(h, m)
 end
 
 local function drawHud()
-	if not S.show_hud or gMenuOpen or AreaIsLoading() or PHOTO.on() then return end
+	if not S.show_hud or gMenuOpen or AreaIsLoading() or PHOTO.on() or HUD.modern() then return end
 	local h, m = ClockGet()
 	local money = PlayerGetMoney() or 0
 	local line = formatClock(h or 0, m or 0) .. "   $" .. string.format("%.2f", money / 100)
@@ -301,7 +320,7 @@ end
 local function updateSticks()
 	local sens, dz = S.cam_sens, S.deadzone
 	if sens == 1.0 and not S.invert_y and dz == 0 then return end
-	if gMenuOpen or COMBAT.advanced() or FPV.on() then return end -- first person uses these settings itself
+	if gMenuOpen or COMBAT.advanced() or FPV.on() or WHEEL.open() then return end -- first person uses these settings itself
 	local ok, using = try(IsUsingJoystick, 0)
 	if ok and not using then return end
 	if dz > 0 then
@@ -350,7 +369,7 @@ FPV.start({S = FPS, me = function() return gPlayer end, look = function() return
 	walking = function() return math.abs(FPA.stick(16)) + math.abs(FPA.stick(17)) > 0.25 or FPA.keys() end,
 	riding = function() return FPA.yes(PlayerIsInAnyVehicle) end,
 	target = function() if LOCK.kept() or FPA.yes(IsButtonPressed, 10, 0) then return LOCK.target() end end,
-	frozen = function() return gMenuOpen end,
+	frozen = function() return gMenuOpen or WHEEL.open() end,
 	busy = function()
 		if FPA.any({6, 7, 8, 9, 12, 13}) or COMBAT.advanced() then FPA.busyT = GetTimer() + 700 end
 		return GetTimer() < FPA.busyT and FPA.busyT - GetTimer() < 2000
@@ -1127,6 +1146,18 @@ end, yes = yes, within = within, onGround = onGround, normal = normal, GRAB = GR
 		for _, e in ipairs(list) do table.insert(t, e[1]) end
 		return t
 	end}
+-- what the files shared with the Vita expect to find in BM
+BM.is, BM.S = yes, {}
+function BM.num(f, ...) local ok, v = try(f, unpack(arg)) if ok and type(v) == "number" then return v end end
+do -- the game has keys for all of the pad's buttons; the arrows are asked for as well, in case they are set to something else
+	local KEYS = {[0] = "LEFT", [1] = "RIGHT", [2] = "UP", [3] = "DOWN"}
+	function BM.down(id) return yes(IsButtonPressed, id, 0) or KEYS[id] and yes(IsKeyPressed, KEYS[id]) or false end
+end
+function BM.sync() -- every frame, before any of them runs
+	BM.me = gPlayer
+	BM.S.stun, BM.S.knock, BM.S.foes = S.fight_stun, S.fight_knock, S.fight_foes
+end
+BM.sync()
 LoadScript("guide_data.lua")
 LoadScript("waypoint.lua")
 LoadScript("unlocks.lua")
@@ -1134,7 +1165,8 @@ LoadScript("combat.lua")
 LoadScript("lock.lua")
 LoadScript("fight.lua")
 LoadScript("street.lua")
-for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "train.lua", "photo.lua", "race.lua", "maker.lua", "extra.lua"}) do LoadScript(f) end
+for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "train.lua", "photo.lua", "race.lua", "maker.lua", "extra.lua",
+	"tekken.lua", "ninja.lua", "foe.lua", "hud.lua", "wheel.lua"}) do LoadScript(f) end
 -- the car's values in the game's handling table are set by xinput1_3.dll, which reads them from pad_settings.ini
 gTune = {row = 0, 100, 100, 100, 100, 100}
 function BM.sit()
@@ -1145,8 +1177,9 @@ function BM.setting(k, v) storeSetting(k, v) end
 STREET.start({S = S, notify = notify, me = function() return gPlayer end, lesson = FIGHT.lesson,
 	cross = function() return not gMenuOpen and not PHOTO.on() and yes(IsButtonPressed, 7, 0) end, free = function() return inFreeRoam() and not BM.busy end,
 	rode = SOCIAL.rode, painted = GARAGE.painted, bribed = function() LIFE.count("bribes") LIFE.earn(15) end,
+	guard = function() return COMBAT.guard(GetTimer()) end, parried = FIGHT.parried,
 	hold = function()
-		if gMenuOpen or PHOTO.on() or yes(IsTypingActive) then return false end
+		if gMenuOpen or PHOTO.on() or yes(IsTypingActive) or PHONE.busy() or COMBAT.advanced() and FIGHT.guarding() then return false end
 		return yes(IsButtonPressed, S.menu_button == 2 and 3 or 2, 0) or yes(IsKeyPressed, S.st_key)
 	end,
 	sit = BM.sit,
@@ -1173,7 +1206,9 @@ function closeMenu()
 	if gMenuOpen then
 		gMenuOpen = false
 		gStack = {}
+		if BM.TABS == PHONE.TABS then BM.TABS, UI.tab = BM.MAIN, BM.mainTab or 1 end
 		if gMenuMode == "phone" then
+			HAND.walk(nil)
 			PlayerSetControl(1)
 		end
 	end
@@ -1203,6 +1238,13 @@ local function openMenu(mode)
 	end
 	UI.opened()
 	SoundPlay2D("ButtonUp")
+end
+function BM.openPhone(name) -- Jimmy's phone (phone.lua, handset.lua): the pages of the menu on another screen. name: straight to that page
+	if not gMenuOpen then openMenu("phone") elseif gMenuMode ~= "phone" then notify("Close the pause menu first") return end
+	if BM.TABS ~= PHONE.TABS then BM.mainTab = UI.tab end
+	BM.TABS, UI.tab = PHONE.TABS, 1
+	gStack, gCursor, gScroll = {{name = BM.TABS[1][2]}}, 1, 0
+	if name then push(name) end
 end
 local function setTab(dir)
 	local n = table.getn(BM.TABS)
@@ -1419,7 +1461,9 @@ PAGES.graphics = {title = "GRAPHICS", items = function()
 		toggleItem("First person: hide body", "fp_hide_body"),
 		cycleItem("First person: head movement", "fp_head", FPV.HEADS, function(v) return v end),
 		toggleItem("Cinematic letterbox", "letterbox", applyLetterbox),
-		toggleItem("Modern HUD", "show_hud"),
+		cycleItem("HUD", "hud_style", HUD.STYLES, tostring),
+		toggleItem("Clock and money", "show_hud"),
+		HUD.testItem(),
 		toggleItem("24-hour clock", "hud_24h"),
 		cycleItem("HUD size", "hud_scale", {0.7, 0.8, 0.9, 1.0, 1.2, 1.4}, function(v) return string.format("%d%%", v * 100 + 0.5) end),
 		info("Render res", function()
@@ -1647,10 +1691,17 @@ PAGES.fight = {title = "FIGHTING STYLE", items = function()
 		table.insert(items, {label = name, value = function() if S.fight_style == name then return "ON" end return "-" end,
 			run = function() storeSetting("fight_style", name) notify("Style: " .. name) end})
 	end
-	table.insert(items, toggleItem("Advanced targeting", "fight_advanced"))
+	table.insert(items, toggleItem("Fighter controls", "fight_advanced"))
+	table.insert(items, link("Fighter controls: the list", "controls"))
+	table.insert(items, cycleItem("Fight camera", "fight_camera", FIGHT.CAMERAS, tostring))
+	table.insert(items, toggleItem("Health and power bars", "fight_bars"))
+	table.insert(items, cycleItem("Smarter enemies", "fight_foes", FOE.LEVELS, tostring))
+	table.insert(items, toggleItem("Knockback", "fight_knock"))
+	table.insert(items, toggleItem("Stuns", "fight_stun"))
 	table.insert(items, toggleItem("Show its buttons", "fight_hints"))
 	table.insert(items, toggleItem("Long lock-on", "lk_on"))
 	table.insert(items, cycleItem("Lock-on button", "lk_mode", LOCK.MODES, tostring))
+	table.insert(items, cycleItem("Lock on by itself", "lk_auto", LOCK.AUTO, tostring))
 	table.insert(items, toggleItem("Dash attacks", "lk_dash"))
 	table.insert(items, toggleItem("Combo system", "fight_combo"))
 	if S.fight_auto == "Full" then S.fight_auto = "One press" end
@@ -1727,6 +1778,8 @@ end
 BM.push, BM.back, BM.pressed, BM.usingPad, BM.PAGES = push, back, pressed, usingPad, PAGES
 BM.items = {toggle = toggleItem, cycle = cycleItem, link = link, info = info}
 BM.store = function(k, v) gMirror = true S[k] = v end
+LoadScript("handset.lua")
+LoadScript("phone.lua")
 LoadScript("pages.lua")
 -- game button ids (XInput layout): 0 left 1 right 2 up 3 down 4 back/share 5 start/options
 -- 6 square 7 cross 8 circle 9 triangle 10 L2 11 L1 12 R2 13 R1 14 L3 15 R3
@@ -1744,6 +1797,8 @@ local function updateMenu()
 	end
 	local top = gStack[table.getn(gStack)]
 	local pg = page(top.name)
+	local phone = PHONE.up()
+	if BM.TABS == PHONE.TABS and gMenuMode == "phone" then HAND.walk(phone and not yes(PlayerIsInAnyVehicle)) end
 	if pg.custom then -- a full-screen page that handles its own input (the map)
 		pg.custom()
 		return
@@ -1759,7 +1814,16 @@ local function updateMenu()
 		selBtn, backBtn = nil, nil
 	end
 	local it = items[gCursor]
-	if repeating(BTN_UP, "UP") then
+	local jump = phone and HAND.rows or UI.ROWS
+	local dx, dy = 0, 0
+	if pg.grid then -- the home screen of the phone
+		if repeating(BTN_UP, "UP") then dy = -1 elseif repeating(BTN_DOWN, "DOWN") then dy = 1
+		elseif repeating(BTN_LEFT, "LEFT") then dx = -1 elseif repeating(BTN_RIGHT, "RIGHT") then dx = 1 end
+	end
+	if dx ~= 0 or dy ~= 0 then
+		gCursor = math.mod(gCursor - 1 + dx + dy * pg.grid + n, n) + 1
+		SoundPlay2D("ButtonUp")
+	elseif repeating(BTN_UP, "UP") then
 		gCursor = gCursor - 1
 		if gCursor < 1 then gCursor = n end
 		SoundPlay2D("ButtonUp")
@@ -1772,18 +1836,18 @@ local function updateMenu()
 	elseif gMenuMode == "phone" and pressed(BTN_R1, "E") then
 		setTab(1)
 	elseif pressed(10, "PRIOR") then
-		gCursor = math.max(1, gCursor - UI.ROWS)
+		gCursor = math.max(1, gCursor - jump)
 		SoundPlay2D("ButtonUp")
 	elseif pressed(12, "NEXT") then
-		gCursor = math.min(n, gCursor + UI.ROWS)
+		gCursor = math.min(n, gCursor + jump)
 		SoundPlay2D("ButtonDown")
-	elseif pressed(BTN_RIGHT, "RIGHT") then
+	elseif not pg.grid and pressed(BTN_RIGHT, "RIGHT") then
 		-- right changes a value, or opens a link / runs an action
 		if it and it.run and not it.info then
 			SoundPlay2D("ButtonUp")
 			it.run(1)
 		end
-	elseif pressed(BTN_LEFT, "LEFT") then
+	elseif not pg.grid and pressed(BTN_LEFT, "LEFT") then
 		if it and it.adjust then
 			SoundPlay2D("ButtonDown")
 			it.run(-1)
@@ -1804,7 +1868,7 @@ local function updateMenu()
 		if cur.custom then return end
 		items = cur.items()
 		gCursor = clamp(gCursor, 1, math.max(table.getn(items), 1))
-		UI.draw(items, cur.title)
+		if PHONE.up() then HAND.page(items, cur) else HAND.hide() UI.draw(items, cur.title) end
 	end
 end
 
@@ -1856,14 +1920,24 @@ local function updateLife(now)
 	guard("races", EXTRA.update, now)
 	guard("fight club", CLUB.update, now)
 	guard("photo mode", PHOTO.update, now)
+	guard("phone", PHONE.update, now)
+	guard("enemies", FOE.update, now)
+	guard("stuns and knockback", COMBAT.more, now)
+	guard("modern HUD", HUD.update, now, gMenuOpen and not PHONE.up() or PHOTO.on() or BM.busy ~= nil)
+	guard("weapon wheel", WHEEL.update, now, BM.free() and not gMenuOpen and not BM.busy and not PHONE.busy() and not PHOTO.on() and not yes(PlayerIsInAnyVehicle)
+		and not yes(IsTypingActive) and not FIGHT.lesson() and not LOCK.on() and not COMBAT.aiming())
 end
 local function drawLife(now)
 	if not gMenuOpen then
 		guard("fight club bars", CLUB.draw)
 		guard("delivery clock", JOBS.draw, now)
 		guard("race clock", EXTRA.draw, now)
+		guard("modern HUD", HUD.draw, now)
+		guard("weapon wheel", WHEEL.draw)
+		guard("phone", PHONE.draw, now)
 		if not PHOTO.on() then guard("combo counter", FIGHT.draw, now) guard("practice", TRAIN.draw, now) end
 	end
+	if PHONE.up() then guard("modern HUD", HUD.draw, now) end -- the world goes on behind the phone
 	guard("photo mode", PHOTO.draw)
 	guard("messages", UI.drawToasts)
 end
@@ -1936,6 +2010,7 @@ function main()
 			guard("systems", updateSystems, now)
 			local okc, errc = pcall(updateCheats, now)
 			if not okc then PrintError("BullyModern cheats: " .. tostring(errc)) end
+			BM.sync()
 			guard("fighting styles", FIGHT.update, now)
 			guard("garage", GARAGE.update, now) -- before street life, which applies the tuning
 			guard("street life", STREET.update, now)

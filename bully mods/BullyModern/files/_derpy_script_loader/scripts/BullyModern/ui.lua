@@ -13,11 +13,14 @@ end
 UI.FONTS = {"Bahnschrift", "Segoe UI Semibold", "Arial"}
 
 -- text from its upper edge; align L, C or R. Shrunk when it would be wider than w
+function UI.setFont(scale)
+	if not pcall(SetTextFont, S.ui_font) then SetTextFont("Arial") end
+	SetTextScale(scale)
+end
 function UI.text(str, x, y, scale, align, r, g, b, a, w)
 	local function set()
-		if not pcall(SetTextFont, S.ui_font) then SetTextFont("Arial") end
+		UI.setFont(scale)
 		SetTextAlign(align or "L", "T")
-		SetTextScale(scale)
 	end
 	if w then
 		set()
@@ -44,6 +47,31 @@ local function aspect()
 	return 16 / 9
 end
 
+-- what a button is called: on a PlayStation pad, on an Xbox pad, and the key the game usually has for it
+local NAMES = {square = {"Square", "X", "Left Shift"}, triangle = {"Triangle", "Y", "R"}, circle = {"Circle", "B", "Space"}, cross = {"X", "A", "Left Alt"},
+	guard = {"R1", "RB", "Left mouse"}, lock = {"L2", "LT", "Right mouse"}, up = {"D-pad Up", "D-pad Up", "Up arrow"}, down = {"D-pad Down", "D-pad Down", "Down arrow"},
+	left = {"D-pad Left", "D-pad Left", "Left arrow"}, leftright = {"D-pad left / right", "D-pad left / right", "Left / right arrow"}, look = {"Right stick", "Right stick", "Mouse"},
+	stick = {"Stick", "Stick", "Direction"}}
+function UI.btn(what)
+	local n = NAMES[what]
+	if not BM.usingPad() then return n[3] elseif S.button_icons == "Xbox" then return n[2] end
+	return n[1]
+end
+-- both fighters at the top of the screen: Jimmy on the left, foes = {{part, name}, ...} on the right
+function UI.fightBars(mine, foes)
+	local function one(x, y, w, part, name, left)
+		part = max(0, min(1, part))
+		box(x, y, w, 0.026, 10, 12, 18, 190)
+		local r, g = 90, 215
+		if part < 0.3 then r, g = 235, 70 elseif part < 0.6 then r, g = 240, 190 end
+		box(left and x + w * (1 - part) or x, y + 0.004, w * part, 0.018, r, g, 90, 240)
+		text(name, left and x + w or x, y + 0.03, 0.9, left and "R" or "L", 255, 255, 255)
+	end
+	one(0.1, 0.06, 0.34, mine, FIGHT.me(), true)
+	for i, f in ipairs(foes) do one(0.56, 0.06 + (i - 1) * 0.062, 0.34, f.part, string.upper(f.name)) end
+	text("VS", 0.5, 0.052, 1.6, "C", UI.accent())
+end
+
 -- ============================================================ messages
 local cards = {}
 local KIND = {bad = {255, 85, 75}, phone = {90, 200, 250}}
@@ -65,7 +93,7 @@ function UI.drawToasts()
 	if not cards[1] or PHOTO.on() then return end
 	local now, w, y = clock(), 0.262, 0.27
 	local left = 0.72
-	if gMenuOpen then left, y = 0.678, 0.68 end -- in the free corner of the menu
+	if PHONE.up() then left = 0.45 elseif gMenuOpen then left, y = 0.678, 0.68 end -- in the free corner of the menu
 	for i = table.getn(cards), 1, -1 do
 		if now > cards[i].ends or now < cards[i].t - 1000 then table.remove(cards, i) end
 	end
@@ -77,7 +105,7 @@ function UI.drawToasts()
 		end
 		if c.ends - now < 300 then a = max(0, (c.ends - now) / 300) end
 		local h = 0.022 + table.getn(c.heads) * 0.030 + table.getn(c.lines) * 0.026
-		if gMenuOpen and y + h > 0.90 then return end
+		if gMenuOpen and not PHONE.up() and y + h > 0.90 then return end
 		local r, g, b = UI.accent()
 		if KIND[c.kind] then r, g, b = unpack(KIND[c.kind]) end
 		box(x, y, w, h, 10, 12, 18, 225 * a)

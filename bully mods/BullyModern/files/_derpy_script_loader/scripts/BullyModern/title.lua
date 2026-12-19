@@ -28,7 +28,8 @@ local PAGES = {
 		{"First person: hide body", "fp_hide_body", false},
 		{"First person: head movement", "fp_head", "Steady", {"Steady", "Natural"}, plain},
 		{"Cinematic letterbox", "letterbox", false},
-		{"Modern HUD", "show_hud", true},
+		{"HUD", "hud_style", "Modern", {"Modern", "Classic"}, plain},
+		{"Clock and money", "show_hud", true},
 		{"24-hour clock", "hud_24h", false},
 		{"HUD size", "hud_scale", 0.9, {0.7, 0.8, 0.9, 1.0, 1.2, 1.4}, pct},
 		{"GPS minimap", "wp_minimap", "Auto", {"Auto", "Always", "Off"}, plain},
@@ -48,15 +49,6 @@ local PAGES = {
 		{"Triangle takes any car", "tri_cars", true},
 		{"People can drag you out", "car_drag", true},
 		{"Car power", "car_power", 1, {1, 1.5, 2, 3}, function(v) return "x" .. v end},
-		{"Fighting style", "fight_style", "Brawler", {"Brawler", "Boxer (Derby)", "Greaser (Johnny)", "Bully (Russell)", "Jock", "Dropout", "Gary", "Mishima (Kazuya)", "Jin Kazama", "Heihachi Mishima", "Ryu", "Captain Falcon", "Mario", "Jimmy (original)", "My style"}, plain},
-		{"Fighting style in missions", "fight_missions", true},
-		{"Advanced targeting", "fight_advanced", true},
-		{"Long lock-on", "lk_on", true},
-		{"Lock-on button", "lk_mode", "Tap or hold", {"Tap or hold", "Hold", "Press"}, plain},
-		{"Dash attacks", "lk_dash", true},
-		{"Combo system", "fight_combo", true},
-		{"Auto combo", "fight_auto", "Off", {"Off", "Tap", "One press"}, plain},
-		{"Combo counter", "fight_counter", true},
 		{"Drift points", "drift_points", true},
 		{"Bribe and recruit (hold Up)", "st_talk", true},
 		{"Prefects and police", "st_smart", "Smart", {"Off", "Smart", "Hard"}, plain},
@@ -64,6 +56,9 @@ local PAGES = {
 		{"Speedometer", "st_speedo", "km/h", {"km/h", "mph", "Off"}, plain},
 		{"Crashes hurt", "st_crash", true},
 		{"Real car weight", "st_weight", true},
+		{"Weapon wheel (hold D-pad left)", "wheel", true},
+		{"Phone (short D-pad up)", "phone", true},
+		{"Calls", "calls", "Now and then", {"Off", "Now and then", "Often"}, plain},
 		{"Directions", "wp_hud", true},
 		{"Guide to objectives", "wp_objectives", true},
 		{"Distances", "wp_units", "Metres", {"Metres", "Feet"}, plain},
@@ -71,6 +66,23 @@ local PAGES = {
 		{"Fast trouble cooldown", "fast_heat_decay", true},
 		{"No 2AM pass-out", "no_forced_sleep", false},
 		{"Money multiplier", "money_mult", 1, {1, 2, 3, 5, 10}, function(v) return "x" .. v end},
+	}},
+	{"Fighting", {
+		{"Fighting style", "fight_style", "Brawler", {"Brawler", "Boxer (Derby)", "Greaser (Johnny)", "Bully (Russell)", "Jock", "Dropout", "Gary", "Mishima (Kazuya)", "Jin Kazama", "Heihachi Mishima", "Ryu", "Captain Falcon", "Mario", "Jimmy (original)", "My style", "Paul Phoenix", "King"}, plain},
+		{"Fighting style in missions", "fight_missions", true},
+		{"Fighter controls", "fight_advanced", true},
+		{"Fight camera", "fight_camera", "Fight club", {"Off", "Fight club", "Always"}, plain},
+		{"Health and power bars", "fight_bars", true},
+		{"Smarter enemies", "fight_foes", "Normal", {"Off", "Normal", "Hard"}, plain},
+		{"Knockback", "fight_knock", true},
+		{"Stuns", "fight_stun", true},
+		{"Long lock-on", "lk_on", true},
+		{"Lock-on button", "lk_mode", "Tap or hold", {"Tap or hold", "Hold", "Press"}, plain},
+		{"Lock on by itself", "lk_auto", "When I attack", {"When I attack", "Always", "Off"}, plain},
+		{"Dash attacks", "lk_dash", true},
+		{"Combo system", "fight_combo", true},
+		{"Auto combo", "fight_auto", "Off", {"Off", "Tap", "One press"}, plain},
+		{"Combo counter", "fight_counter", true},
 	}},
 	{"Cheats", {
 		{"Unlimited health", "god_mode", false},
@@ -212,7 +224,7 @@ local function draw()
 	end
 	local list = rows()
 	local n = table.getn(list) + 1
-	local x, w, rowH = 0.32, 0.36, 0.044
+	local x, w, rowH = 0.32, 0.36, math.min(0.044, 0.82 / n) -- long pages are packed closer, so that they fit
 	local h = 0.12 + n * rowH
 	local y = 0.5 - h / 2
 	DrawRectangle(x, y, w, h, 12, 14, 20, 240)

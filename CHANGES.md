@@ -1,3 +1,20 @@
+## 3.3 (not released yet)
+
+Brings the PC version up to the Vita version, and a phone that looks like one.
+
+- **Jimmy's phone, as in GTA:** a short press of D-pad Up (up arrow) slides it up at the bottom right. Nine apps on a home screen, conversations, pictures for contacts, a screen for calls, four wallpapers. The game goes on behind it and Jimmy can walk while he uses it. Friends, the courier office and the fight club call you while you walk around.
+- **Modern HUD** instead of the game's, outside missions: health, power, clock, money, weapon and ammo, trouble, the street map, and the strong moves while you fight. "HUD" under Settings: Modern or Classic.
+- **Weapon wheel:** hold D-pad Left (left arrow). Works with the right stick and the mouse.
+- **Fighter controls:** guard and parry with R1 or R2 (left mouse), throws, dashes and sidesteps, a power meter with power moves, a super and a breaker, substitutions, health bars and K.O. They are all listed under Fighting style.
+- **Knockback, stuns and rage:** heavy blows send people sliding, into walls too; some moves stun; with a quarter of his health left Jimmy hits harder.
+- **Smarter enemies** (Off / Normal / Hard): they dodge what you repeat and hit back, and every clique fights its own way.
+- **Fight camera** from the side: in the fight club, always, or off.
+- **Locking on** by itself when Jimmy hits back.
+- **New fighting styles:** Paul Phoenix and King. The Tekken fighters have a 10-hit combo each, and Kazuya and Captain Falcon moves that only they have.
+- **Fixed:** on the title screen, the Gameplay page was longer than the screen. Fighting has a page of its own now.
+
+Tested against a mock of the game only, not yet in the real game. Please report problems.
+
 ## 3.2
 
 Unzip, close Bully and run `INSTALL.bat`. The same steps update an older version. This release includes everything from 3.1 below.

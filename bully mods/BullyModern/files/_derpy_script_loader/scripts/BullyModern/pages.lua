@@ -13,6 +13,7 @@ end
 
 BM.TABS = {{"MAP", "t_map"}, {"FRIENDS", "t_friends"}, {"ACTIVITIES", "t_act"}, {"GARAGE", "t_garage"}, {"JIMMY", "t_jimmy"},
 	{"WORLD", "t_world"}, {"CHEATS", "t_cheats"}, {"SETTINGS", "t_settings"}}
+BM.MAIN = BM.TABS -- the phone has others (phone.lua)
 
 -- ============================================================ map
 P.t_map = {title = "MAP", items = function()
@@ -36,10 +37,13 @@ P.t_friends = {title = "FRIENDS", items = function()
 		table.insert(items, {label = "Say goodbye to " .. o.p[2], run = SOCIAL.cancel,
 			desc = "You're on the way to the " .. o.place[1] .. ". Leaving early is not very nice."})
 	end
+	if BM.TABS == BM.MAIN then
+		table.insert(items, {label = "Jimmy's phone  >", run = function() PHONE.open() end, value = function() local n = PHONE.unread() return n > 0 and n .. " new" or "" end})
+	end
 	table.insert(items, link("People and crew", "street"))
 	for n, p in ipairs(SOCIAL.PEOPLE) do
 		local who, page = p, "person" .. n
-		table.insert(items, {label = who[2] .. "  >", value = function() return SOCIAL.status(who) end, part = SOCIAL.like(who) / 100, run = function() push(page) end,
+		table.insert(items, {label = who[2] .. "  >", who = who[1], value = function() return SOCIAL.status(who) end, part = SOCIAL.like(who) / 100, run = function() push(page) end,
 			desc = "Friends come along, help in fights and write to you by themselves.", side = function()
 				return {{"Friendship", math.floor(SOCIAL.like(who)) .. " %", SOCIAL.like(who) / 100}, {"Likes", who[4]}, {"Favourite place", SOCIAL.favourite(who)[1]}}
 			end})
@@ -52,9 +56,10 @@ for n, p in ipairs(SOCIAL.PEOPLE) do
 		return {{"Friendship", math.floor(SOCIAL.like(who)) .. " %", SOCIAL.like(who) / 100}, {"Status", SOCIAL.status(who)}, {"Likes", who[4]},
 			{"Favourite place", SOCIAL.favourite(who)[1]}}
 	end
-	P["person" .. n] = {title = string.upper(who[2]), items = function()
+	P["person" .. n] = {title = string.upper(who[2]), who = who[1], items = function()
 		local items = {
-			{label = "Send a message", run = function() SOCIAL.text(who) end, side = bar, desc = "Once a day. A little thing that keeps you in touch."},
+			{label = "Send a message", run = function() SOCIAL.text(who) end, side = bar, desc = "Once a day. Keeps the friendship going. The answer comes a little later."},
+			{label = "Call", run = function() PHONE.call(who) end, side = bar, desc = "Talk for a moment, and meet if you like. Counts once a day."},
 			{label = "Give a present  >", run = function() push("gift" .. num) end, side = bar, desc = "One a day. The right one counts twice."},
 			{label = "Hang out  >", run = function() push("out" .. num) end, side = bar, desc = "Pick a place and go there together. Once a day; needs an acquaintance (10 %)."},
 			{label = "Ask for help", run = function() SOCIAL.help(who) end, side = bar, desc = "Joins your crew for free, once a day. Needs a friend (30 %)."},
@@ -108,7 +113,7 @@ P.t_act = {title = "ACTIVITIES", items = function()
 	end})
 	table.insert(items, link("Combo guide", "guide"))
 	table.insert(items, {label = "Combo practice  >", run = function() push("train") end, value = function() local n, t = TRAIN.count() return n .. " / " .. t end})
-	table.insert(items, {label = "Courier delivery", run = JOBS.start, side = function()
+	table.insert(items, {label = "Courier delivery", run = function() JOBS.start() end, side = function()
 		return {{"Delivered", whole("couriers")}, {"Best streak", whole("streak")}}
 	end})
 	table.insert(items, {label = "Today's challenges  >", run = function() push("chal") end, side = challengeSide})
@@ -153,7 +158,7 @@ P.guide = {title = "COMBO GUIDE", items = function()
 		table.insert(items, info("Jimmy's original moves have no combos"))
 		return items
 	end
-	table.insert(items, {label = "How to read this", run = function() end, desc = (S.fight_advanced and "Advanced targeting: these work while you are locked on. Every press counts at once, nothing has to be held. Right stick up = the same as Up + Circle, down = Back + Circle, left = Side + Circle. " or "") .. "Tap = press attack briefly. Hold = keep it down for a moment. Flick = push the left stick up or sideways and let go. Back, up, side = keep the stick there. The next hit may follow as soon as the last one lands."})
+	table.insert(items, {label = "How to read this", run = function() end, desc = (S.fight_advanced and "Fighter controls: these work while you are locked on. Every press counts at once, nothing has to be held. Right stick up = the same as Up + Circle, down = Back + Circle, left = Side + Circle. " or "") .. "Tap = press attack briefly. Hold = keep it down for a moment. Flick = push the left stick up or sideways and let go. Back, up, side = keep the stick there. The next hit may follow as soon as the last one lands."})
 	for n, t in ipairs(COMBAT.list(st)) do
 		local i, tr = n, t
 		local line, does = COMBAT.explain(st, tr)
@@ -168,6 +173,37 @@ P.guide = {title = "COMBO GUIDE", items = function()
 	end
 	table.insert(items, {label = "Counter", value = function() return "X, then tap" end, run = function() end, desc = "Dodge a blow with X, then attack at once: stuns them. Needs \"X to dodge\" and auto defence off."})
 	table.insert(items, {label = "Against grabs", value = function() return "X" end, run = function() end, desc = "X when somebody reaches for you dodges it. Just too late? X in the first moment of the hold breaks you free. Not from prefects and police: they hold on."})
+	return items
+end}
+-- what every button does with the fighter controls; R1 and R2 are the same here
+P.controls = {title = "FIGHTER CONTROLS", items = function()
+	local b, items = UI.btn, {}
+	local sq, tr, ci, cr, gu = b("square"), b("triangle"), b("circle"), b("cross"), b("guard")
+	local function row(name, how, d) table.insert(items, {label = name, value = function() return how end, desc = d, run = function() end}) end
+	row("Light attack", sq, "Three in a row make the basic combo. Lock on first: tap " .. b("lock") .. ", or just hit somebody who is after you.")
+	row("Heavy attack", tr, "After light hits it launches, finishes or stuns.")
+	row("Specials", ci, "With the stick forward, back or sideways it is another one. The style decides which.")
+	row("Side, back, forward", "Stick + " .. sq, "At the start of a combo: side hook, sweep, or a lunge from farther away. The light attack goes on from there.")
+	row("Kicks and uppercut", "Stick + " .. tr, "Forward and sideways are kicks, back is an uppercut. For Kazuya back is the unblockable: slow, but no guard stops it.")
+	row("Out of a dash", "Forward x2, button", "A running punch or knee. Tekken fighters: light is the Wind God Fist (at once: electric), special their low, heavy the 10-hit combo.")
+	row("10-hit combo", "Dash, " .. tr, "Tekken fighters. Then one press of any button for each of the other nine blows.")
+	row("Captain Falcon", sq .. ", " .. tr, "While they are in the air: light is an up air, up to four, heavy the knee. Press it right after a hit, or it is a weak one.")
+	row("Somebody else", "Stick at him", "Attack with the stick towards a second enemy: hits him, and the lock stays.")
+	row("Guard", "hold " .. gu, "R1 or R2. Blows hardly hurt, and Jimmy stays on his feet. Grabs go through a guard: step away from those.")
+	row("Parry", gu .. " just in time", "Guard right before the blow lands: they stumble, power goes up, and your next hit is a counter.")
+	row("Throw", gu .. " + " .. sq, "Goes through a guard and puts them on the floor.")
+	row("Power move", gu .. " + " .. ci, "One bar: the special of that direction, much harder, and nothing stops it.")
+	row("Super", gu .. " + " .. tr, "Three bars: a whole combo. Only one bar when they have a fifth of their health left.")
+	row("Breaker", gu .. " + " .. cr, "One bar, while somebody is hitting you: throws him off.")
+	row("Rage", gu .. " + " .. tr, "With a quarter of his health left Jimmy hits harder, and one super is free.")
+	row("Substitution", gu .. " just too late", "Right after a blow lands Jimmy changes places with them and stands behind them, unhurt. Four times; one comes back every seven seconds. Not in missions.")
+	row("Charge power", gu .. " + " .. b("up"), "Hold both: the meter fills, but there is no guard.")
+	row("Three ways to end", "Stick + third " .. sq, "Forward sends them flying, back launches them, sideways stuns them.")
+	row("Dash in", "Forward twice", "Runs up to them, also from farther away.")
+	row("Dodge back", "Back twice", "Nothing hits Jimmy at the start of it.")
+	row("Sidestep", "Left or right twice", "Round them, out of the way of a straight blow.")
+	row("Jump", cr, "Light or heavy in the air attacks. Just as a blow comes it dodges it.")
+	row("Next opponent", "Click " .. (BM.usingPad() and "right stick" or "Tab"), "The next one round. Without the fighter controls a flick of the right stick does it too.")
 	return items
 end}
 P.train = {title = "COMBO PRACTICE", items = function()
@@ -335,11 +371,13 @@ P.t_settings = {title = "SETTINGS", items = function()
 	return {link("Graphics", "graphics"), link("Controller", "controller"), link("Guidance options", "wpoptions"),
 		cycle("Menu colour", "ui_accent", BM.names(UI.ACCENTS), tostring), cycle("Menu font", "ui_font", UI.FONTS, tostring),
 		{label = "First person", value = function() return S.first_person and "On" or "Off" end, run = function() BM.setFirstPerson(not S.first_person) end},
-		cycle("Speedometer", "st_speedo", STREET.UNITS, tostring)}
+		cycle("Speedometer", "st_speedo", STREET.UNITS, tostring),
+		cycle("HUD", "hud_style", HUD.STYLES, tostring), toggle("Weapon wheel", "wheel"), link("Phone options", "p_options")}
 end}
 
 -- ============================================================ what the entries mean
 BM.DESC = {
+	["Wallpaper"] = "The picture behind the apps. Colour: the colour of the menu.",
 	["Open the map"] = "The whole town. Move the cross, put a waypoint anywhere.",
 	["Waypoint"] = "Choose where you want to go; the way is shown on the small map.",
 	["Fast travel"] = "Places, your own pins and your waypoint.",
@@ -393,11 +431,28 @@ BM.DESC = {
 	["Captain Falcon"] = "Flick the stick, then attack: Raptor Boost. Flick and hold: Falcon Kick. Stick back + attack: sweep. Hold attack: FALCON PUNCH. Hold with the stick for more; see Combo practice.",
 	["Mario"] = "Flick the stick, then attack: Fireball, from a distance too. Flick and hold: Super Jump Punch. Stick back + attack: Down Tilt. Hold attack: Forward Smash. With advanced targeting the right stick does the smash attacks; see Combo practice.",
 	["Combo system"] = "Tap, hold: launcher, then hit them in the air. Tap, tap, hold: finisher. Three taps, hold: stuns them. Attack right after a dodge with X: counter.",
-	["Advanced targeting"] = "While you are locked on: Square light, Triangle heavy, Circle special (with the stick: other specials), X jump, and a flick of the right stick for a special. D-pad left or right switches it while locked on.",
+	["Fighter controls"] = "While you are locked on: light, heavy, special, jump, guard, throws and a power meter. D-pad left or right switches it during a fight.",
+	["Fighter controls: the list"] = "Every button of the fighter controls, and what it does.",
+	["Fight camera"] = "Shows the fight from the side, like a fighting game. Fight club: only there.",
+	["Health and power bars"] = "Both fighters' health at the top, Jimmy's power, and K.O.",
+	["Smarter enemies"] = "They dodge an attack you keep repeating, hit back, and every clique fights its own way. Only with the fighter controls, not in missions.",
+	["Knockback"] = "Heavy blows send them sliding. Into a wall it hurts again and leaves them dazed.",
+	["Stuns"] = "Moves that stun in the fighters' own games leave them dazed and open for a moment: Demon God Fist, Suigetsu Strike, Focus Attack, stun enders, counters. Ryu also fills a stun meter: too many blows in a row and they are dizzy. Not in missions.",
+	["Lock on by itself"] = "When I attack: hitting somebody who is after Jimmy locks on to him. Always: as soon as somebody close is. It lets go after the fight. Tap the target button to stop it.",
+	["HUD"] = "Modern: slim health and power bars, stars for trouble, money, weapon, and the strong moves of a fight. It takes the place of the game's map, clock, money and weapon too. In missions you see the game's own.",
+	["Clock and money"] = "Off: no clock and no money at the top right.",
+	["HUD part test"] = "For finding a piece of the game's HUD that stays on the screen with the modern HUD: each number hides one more part. Step through until it goes, and note the number. Starts at Off every time.",
+	["Weapon wheel"] = "Hold D-pad left (left arrow) on foot, pick with the right stick or the mouse, let go. A quick tap goes back to the weapon before.",
+	["Jimmy's phone"] = "Messages, contacts, jobs, garage, map and camera. Outdoors a short press of D-pad up opens it.",
+	["Phone options"] = "Calls, and how the phone opens.",
+	["Short D-pad Up opens it"] = "Outdoors and outside of missions. Holding it still recruits and bribes. Off: open the phone from the menu, Friends.",
+	["Calls"] = "How often somebody calls. Off: friends send messages instead.",
+	["Paul Phoenix"] = "Deathfist, Phoenix Smasher, and his own 10-hit combo out of a dash.",
+	["King"] = "Throws that go through a guard, Shining Wizard, and his own 10-hit combo out of a dash.",
 	["Lock-on button"] = "Tap or hold: tap the targeting button to stay locked on and tap again to let go, or hold it. Hold: only while you hold it. Press: every press switches it.",
 	["Dash attacks"] = "Locked on, an attack from up to 7 metres away makes Jimmy rush at that opponent first.",
 	["Long lock-on"] = "Jimmy stays on that opponent up to 25 metres away. Right stick left or right: the next one on that side (close up it is a special move). Click the right stick (Tab): the next one round.",
-	["Show its buttons"] = "The buttons at the bottom of the screen while you are locked on.",
+	["Show its buttons"] = "With the classic HUD: the buttons at the bottom of the screen while you are locked on.",
 	["Auto combo"] = "One press: a single tap of attack does the whole combo. Tap: every tap does its next move. Stick back stops it.",
 	["Which combo"] = "What the auto combo does. Best: the right one for your style. A style without the one you picked does its best one.",
 	["Reverse grabs of adults"] = "Prefects, police or teachers grab you? X right then turns it around and puts them on the floor, before you are busted.",

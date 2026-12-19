@@ -87,8 +87,11 @@ local function bout(title, foes)
 	end
 	if table.getn(C.foes) == 0 then say("No opponent showed up", "", 2000) Wait(2000) return nil end
 	PlayerSetControl(0)
+	C.hold = true
+	waitSay("JIMMY  VS  " .. (C.foes[2] and table.getn(C.foes) .. " FIGHTERS" or string.upper(C.foes[1].name)), title, 1600)
 	for n = 3, 1, -1 do waitSay(tostring(n), title, 800) end
 	say("FIGHT!", "", 900)
+	C.hold = nil
 	PlayerSetControl(1)
 	for _, f in ipairs(C.foes) do try(PedSetStationary, f.ped, false) try(PedAttack, f.ped, gPlayer, 3) end
 	local start, push = GetTimer(), 0
@@ -222,6 +225,16 @@ function CLUB.bet() -- one fight against somebody, for money
 	end)
 end
 function CLUB.quit() C.quit = true end
+function CLUB.hold() return C.hold end -- before the bell
+function CLUB.foes() return C.foes ~= nil end -- a fight is on: the club shows the bars itself
+function CLUB.next() -- who is next, and for how much; nothing when he is the champion
+	local r = CLUB.LADDER[CLUB.rank() + 1]
+	if not r then return nil end
+	local who = r[1][2]
+	for i = 2, table.getn(r) do who = who .. ", " .. r[i][2] end
+	return who, "$" .. r.prize / 100
+end
+function CLUB.fight() CLUB.ladder(math.min(CLUB.rank() + 1, table.getn(CLUB.LADDER))) end
 -- for the combo practice in the same room (train.lua)
 CLUB.RING, CLUB.run, CLUB.pedAt, CLUB.remove = RING, run, pedAt, remove
 function CLUB.alive() C.beat = GetTimer() end
@@ -240,7 +253,6 @@ function CLUB.update(now) -- if the fight stopped for some reason (another save,
 	end
 end
 
-local function panel(x, y, w, h, a) DrawRectangle(x, y, w, h, 10, 12, 18, a) end
 function CLUB.draw()
 	if C.say and GetTimer() < C.say.t then
 		UI.text(C.say.big, 0.5, 0.3, 4, "C", 255, 255, 255)
@@ -249,24 +261,15 @@ function CLUB.draw()
 	if not C.fighting or not C.foes then return end
 	local okm, max = try(PedGetMaxHealth, gPlayer)
 	max = okm and max or 200
-	local function bar(x, y, w, part, name, left)
-		panel(x, y, w, 0.026, 190)
-		part = BM.clamp(part, 0, 1)
-		local r, g = 90, 215
-		if part < 0.3 then r, g = 235, 70 elseif part < 0.6 then r, g = 240, 190 end
-		if left then DrawRectangle(x + w * (1 - part), y + 0.004, w * part, 0.018, r, g, 90, 240)
-		else DrawRectangle(x, y + 0.004, w * part, 0.018, r, g, 90, 240) end
-		UI.text(name, left and x + w or x, y + 0.03, 0.9, left and "R" or "L", 255, 255, 255)
-	end
-	bar(0.1, 0.06, 0.34, (PlayerGetHealth() - 12) / math.max(1, max - 12), "JIMMY", true)
-	for i, f in ipairs(C.foes) do bar(0.56, 0.06 + (i - 1) * 0.062, 0.34, f.hp / f.max, string.upper(f.name)) end
-	UI.text("VS", 0.5, 0.052, 1.6, "C", UI.accent())
+	local foes = {}
+	for _, f in ipairs(C.foes) do table.insert(foes, {part = f.hp / f.max, name = f.name}) end
+	UI.fightBars((PlayerGetHealth() - 12) / math.max(1, max - 12), foes)
 end
 
 -- ============================================================ courier deliveries
 local J = {}
 function JOBS.active() return J.to end
-function JOBS.start()
+function JOBS.start(factor) -- factor: pays more (a job offered on the phone)
 	if J.to then notify("Deliver the one you have first") return end
 	if RACE.on() then notify("Finish the race first") return end
 	if not BM.free() or AreaGetVisible() ~= 0 then notify("Only outdoors, when nothing else is going on") return end
@@ -281,7 +284,7 @@ function JOBS.start()
 	local n = J.streak or 0
 	-- the way is about 1.4 times as long as the straight line; every delivery in a row leaves a little less time
 	local sec = math.floor(m[2] * 1.4 / 7.5 * math.max(0.7, 1 - n * 0.04) + 15)
-	J = {to = m[1], streak = n, ends = GetTimer() + sec * 1000, pay = math.floor(300 + m[2] * 2 + n * 150)}
+	J = {to = m[1], streak = n, ends = GetTimer() + sec * 1000, pay = math.floor((300 + m[2] * 2 + n * 150) * (factor or 1))}
 	WP.set("Delivery: " .. m[1][1], m[1][2], m[1][3], m[1][4], 0)
 	closeMenu()
 	UI.toast("Package for: " .. m[1][1], sec .. " seconds, $" .. string.format("%.2f", J.pay / 100))

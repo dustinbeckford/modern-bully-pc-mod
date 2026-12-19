@@ -141,7 +141,7 @@ function TRAIN.start(n)
 				if T.style ~= S.fight_style or T.adv ~= S.fight_advanced then T.style, T.adv = S.fight_style, S.fight_advanced if T.trial then TRAIN.pick(1) end end
 				local l, r = BM.pressed(0, "LEFT"), BM.pressed(1, "RIGHT")
 				if COMBAT.aiming() then l, r = nil, nil end -- there they change the targeting
-				if l then TRAIN.pick(T.n - 1) elseif r then TRAIN.pick(T.n + 1) elseif BM.pressed(2, "UP") then TRAIN.demonstrate() end
+				if l then TRAIN.pick(T.n - 1) elseif r then TRAIN.pick(T.n + 1) elseif BM.pressed(2, "UP") and not (COMBAT.aiming() and FIGHT.guarding()) then TRAIN.demonstrate() end
 			end
 		end
 		CLUB.remove(T.ped)
@@ -189,6 +189,6 @@ function TRAIN.draw(now)
 		elseif T.fail and now - T.fail < 1200 then UI.text("Again!", 0.5, 0.24, 2, "C", 255, 120, 100) end
 		if TRAIN.done(T.trial) then UI.text("Learned", x + w - 0.012, y + h - 0.024, 0.65, "R", 110, 225, 130) end
 	end
-	if S.fight_advanced then UI.text(pad and "Hold L2 to lock on" or "Hold the target button to lock on", x + w, y + h + 0.036, 0.75, "R", ar, ag, ab) end
+	if S.fight_advanced then UI.text(pad and "L2: lock on" or "Target button: lock on", x + w, y + h + 0.036, 0.75, "R", ar, ag, ab) end
 	UI.text(pad and "D-pad  left / right: combo    up: show me    hold down: menu" or "Arrows  left / right: combo    up: show me    F7: menu", x + w, y + h + 0.01, 0.7, "R", 200, 206, 216)
 end

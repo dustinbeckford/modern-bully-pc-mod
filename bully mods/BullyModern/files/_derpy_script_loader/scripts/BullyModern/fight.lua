@@ -79,7 +79,7 @@ end
 -- lock-on (lock.lua): with any weapon, and in missions too, except in the ones with buttons of their own
 LOCK.start({S = S, me = function() return gPlayer end, mine = function(p) return STREET.mine(p) end,
 	hold = function() return yes(IsButtonPressed, TARGET, 0) end, click = function() return yes(IsButtonPressed, 15, 0) or yes(IsKeyPressed, "TAB") end,
-	bare = function() local ok, w = try(PedGetWeapon, gPlayer) return ok and w == -1 end,
+	bare = function() local ok, w = try(PedGetWeapon, gPlayer) return ok and w == -1 end, attack = function() return yes(IsButtonPressed, ATTACK, 0) end,
 	can = function()
 		if yes(PlayerIsInAnyVehicle) or yes(MinigameIsActive) or lesson() then return false end
 		if yes(MissionActive) then for _, m in ipairs(OWN_LOCK) do if yes(MissionActiveSpecific, m) then return false end end end
@@ -95,9 +95,83 @@ local function flickAside(now) -- the right stick, while advanced targeting does
 		if x > 0 then LOCK.flick(1) else LOCK.flick(-1) end
 	end
 end
+function FIGHT.guarding() return BM.down(12) or BM.down(13) end -- R2 or R1
+function FIGHT.style() return current() end
+
+-- ============================================================ large words, K.O.
+local function shout(big, small, ms) F.shout = {big = big, small = small or "", t = GetTimer(), ms = ms or 900} end
+FIGHT.shout = shout
+function FIGHT.parried(now, p) COMBAT.parried(now) LOCK.to(p) shout("PARRY", nil, 450) try(SoundPlay2D, "NavUp") end
+local function knockout(now) -- the one he was fighting is down
+	local p = LOCK.target()
+	local hp = PlayerGetHealth() or 0
+	if F.foe and p ~= F.foe then
+		local old, t = F.foe, F.foeT
+		F.foe = nil
+		if S.fight_advanced and S.fight_bars and now - t < 400 and not CLUB.foes() and not TRAIN.on() and yes(PedIsValid, old) and (yes(PedIsDead, old) or (BM.num(PedGetHealth, old) or 1) <= 0) then
+			if hp >= F.foeHp then shout("K.O.", "PERFECT", 1400) else shout("K.O.", nil, 1200) end
+		end
+	end
+	if p then
+		if F.foe ~= p then F.foe, F.foeHp = p, hp end
+		F.foeT = now
+	end
+end
+
+-- ============================================================ the camera of a fighting game: from the side, both of them in the picture
+FIGHT.CAMERAS = {"Off", "Fight club", "Always"}
+local function cameraOff()
+	if not F.cam then return end
+	F.cam = nil
+	try(CameraReturnToPlayer)
+end
+local function camera(now)
+	local p = LOCK.target()
+	local want = p and not FPV.on() and S.fight_camera ~= "Off" and S.fight_advanced and (S.fight_camera == "Always" or CLUB.foes()) and not yes(MissionActive) and COMBAT.aiming() and yes(PedIsValid, p)
+	local ok, px, py, pz
+	if want then ok, px, py, pz = try(PedGetPosXYZ, p) end
+	local x, y, z = PlayerGetPosXYZ()
+	local dx, dy, d
+	if want and ok and px then
+		dx, dy = px - x, py - y
+		d = math.sqrt(dx * dx + dy * dy)
+	end
+	local c = F.cam
+	if not d or d > 7 then
+		if c and now - c.seen > 350 then cameraOff() end
+		return
+	end
+	if d > 0.3 then dx, dy = dx / d, dy / d elseif c then dx, dy = c.dx, c.dy else return end
+	local mx, my, mz = (x + px) / 2, (y + py) / 2, (z + pz) / 2
+	local far = math.max(3.8, 2.6 + d)
+	local nx, ny = -dy, dx -- of the two sides the one the camera is on already
+	if c and (c.x - mx) * nx + (c.y - my) * ny < 0 then nx, ny = dy, -dx end
+	local tx, ty, tz = mx + nx * far, my + ny * far, mz + 1.4
+	if not c then c = {x = tx, y = ty, z = tz, mx = mx, my = my, mz = mz, t = now} F.cam = c end
+	local k = math.min(1, math.max(0, now - c.t) * 0.007)
+	c.x, c.y, c.z = c.x + (tx - c.x) * k, c.y + (ty - c.y) * k, c.z + (tz - c.z) * k
+	c.mx, c.my, c.mz = c.mx + (mx - c.mx) * k, c.my + (my - c.my) * k, c.mz + (mz - c.mz) * k
+	c.t, c.seen, c.dx, c.dy = now, now, dx, dy
+	if dx * (c.my - c.y) - dy * (c.mx - c.x) >= 0 then c.side = 1 else c.side = -1 end -- is the opponent on the right of the picture?
+	try(CameraSetXYZ, c.x, c.y, c.z, c.mx, c.my, c.mz + 0.9)
+end
+
+-- ============================================================ on the screen
+function FIGHT.me() -- Jimmy's name over his health, with the power meter behind it
+	if not S.fight_advanced or not current().light then return "JIMMY" end
+	if COMBAT.rage() then return "JIMMY   RAGE" end
+	local p = math.floor(COMBAT.power())
+	if p >= 300 then return "JIMMY   POWER MAX" end
+	return "JIMMY   POWER " .. math.floor(p / 100) .. "." .. math.floor(math.mod(p, 100) / 10)
+end
 local function drawLock()
-	local m, hp, n = LOCK.info()
-	if not m or PHOTO.on() then return end
+	local m, hp, n, foe = LOCK.info()
+	if not m or PHOTO.on() or CLUB.foes() then return end
+	if S.fight_bars and S.fight_advanced and m < 8 and COMBAT.aiming() then -- both of them, as in a fighting game
+		local max = BM.num(PedGetMaxHealth, gPlayer) or 100
+		UI.fightBars((PlayerGetHealth() or 0) / math.max(1, max), {{part = hp / 100, name = STREET.name(foe)}})
+		return
+	end
 	local r, g, b = UI.accent()
 	local text = "LOCKED ON    " .. m .. " m"
 	if LOCK.kept() then text = text .. "    press again to let go" end
@@ -105,16 +179,16 @@ local function drawLock()
 	UI.text(text, 0.5, 0.052, 0.9, "C", r, g, b)
 	UI.bar(0.42, 0.084, 0.16, 0.007, hp / 100, r, g, b)
 end
-local KEYS = {[0] = "LEFT", [1] = "RIGHT"}
-COMBAT.start({aside = function(way) return LOCK.flick(way == "rl" and 1 or -1, true) end, aim = aim, advanced = function() return S.fight_advanced end, named = function() return S.fight_advanced end,
+COMBAT.start({guard = FIGHT.guarding, shout = shout, side = function() return F.cam and F.cam.side end,
+	aside = function(way) return LOCK.flick(way == "rl" and 1 or -1, true) end, aim = aim, advanced = function() return S.fight_advanced end, named = function() return S.fight_advanced end,
 	switch = function()
 		BM.store("fight_advanced", not S.fight_advanced)
 		F.hintT = GetTimer()
 		try(SoundPlay2D, "ButtonUp")
 	end,
-	button = function(id) return yes(IsButtonPressed, id, 0) or KEYS[id] and yes(IsKeyPressed, KEYS[id]) or false end,
-	lock = function(on) -- everything but Square, Triangle, Circle, Cross, D-pad left/right and the right stick
-		if on then try(PlayerLockButtonInputsExcept, true, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 24) else try(PlayerLockButtonInputsExcept, false) end
+	button = BM.down,
+	lock = function(on) -- everything but Square, Triangle, Circle, Cross, R1, R2, D-pad left/right and the right stick
+		if on then try(PlayerLockButtonInputsExcept, true, 2, 3, 4, 5, 10, 11, 14, 15, 16, 17, 24) else try(PlayerLockButtonInputsExcept, false) end
 	end,
 	threat = function(now) return S.st_guard == "Off" and S.st_dodge and STREET.threat(now) end,
 	me = function() return gPlayer end, can = canFight, onGround = onGround, normal = normal, notify = notify,
@@ -141,21 +215,40 @@ local RANKS = {{3, "Nice"}, {5, "Great"}, {8, "Brutal"}, {12, "Savage"}, {16, "U
 local function drawAim(now)
 	if not COMBAT.aiming() then F.aimT = nil return end
 	F.aimT = F.aimT or now
-	if now - (F.hintT or 0) > 2500 and not S.fight_hints then return end
-	local adv = S.fight_advanced
+	local adv, b = S.fight_advanced, UI.btn
+	local r, g, bl = UI.accent()
+	local title, line
+	if adv and FIGHT.guarding() then
+		if HUD.skills() then return end -- it shows them itself
+		title = "GUARD      SUBSTITUTIONS " .. COMBAT.marks()
+		line = b("square") .. " throw    " .. b("triangle") .. " super    " .. b("circle") .. " power move    " .. b("cross") .. " breaker    " .. b("up") .. " charge"
+	elseif adv and COMBAT.wounded() then title, line = "FINISH IT!", "Hold " .. b("guard") .. " and press " .. b("triangle")
+	else
+		-- the modern HUD shows the strong moves, so the line only comes up for a moment there
+		local new = math.min(now - (F.hintT or 0), now - F.aimT)
+		if new > 3500 and (HUD.skills() or not S.fight_hints) then return end
+		title, line = "VANILLA CONTROLS", b("leftright") .. ": fighter controls"
+		if adv then
+			title = "FIGHTER CONTROLS"
+			line = b("square") .. " light    " .. b("triangle") .. " heavy    " .. b("circle") .. " special    " .. b("cross") .. " jump    " .. b("guard") .. " guard    Direction twice: dash    " .. b("leftright") .. ": off"
+		end
+	end
+	UI.text(title, 0.5, 0.895, 0.9, "C", r, g, bl)
+	UI.text(line, 0.5, 0.927, 0.75, "C", 225, 228, 235, 255, 0.6)
+end
+local function drawShout(now)
+	local t = F.shout
+	if not t then return end
+	if now - t.t > t.ms or now < t.t then F.shout = nil return end
+	local a = 255 * BM.clamp((t.ms - (now - t.t)) / 200, 0, 1)
+	UI.text(t.big, 0.5, 0.22, 3, "C", 255, 255, 255, a, 0.8)
 	local r, g, b = UI.accent()
-	local title, line = "VANILLA TARGETING", "D-pad left / right: advanced targeting"
-	if adv then
-		title, line = "ADVANCED TARGETING", "Square light    Triangle heavy    Circle special    X jump    Right stick: flick for specials    D-pad left / right: vanilla"
-		if not BM.usingPad() then line = "Arrow left / right: vanilla targeting" end
-	elseif not BM.usingPad() then line = "Arrow left / right: advanced targeting" end
-	if S.button_icons == "Xbox" and adv and BM.usingPad() then line = "X light    Y heavy    B special    A jump    Right stick: flick for specials    D-pad left / right: vanilla" end
-	UI.text(title, 0.5, 0.895, 0.9, "C", r, g, b)
-	UI.text(line, 0.5, 0.927, 0.75, "C", 225, 228, 235)
+	if t.small ~= "" then UI.text(t.small, 0.5, 0.315, 1.3, "C", r, g, b, a, 0.8) end
 end
 function FIGHT.draw(now)
 	drawAim(now)
 	drawLock()
+	drawShout(now)
 	if not S.fight_counter then return end
 	local c, ms = COMBAT.combo()
 	local left = 1
@@ -205,11 +298,11 @@ function FIGHT.update(now)
 		if at and not FIGHT.closet and not gMenuOpen then notify("Phone menu here: change fighting style") end
 		FIGHT.closet = at
 	end
-	local off = gMenuOpen or PHOTO.on() or yes(IsGamePaused)
+	local off = gMenuOpen or PHOTO.on() or yes(IsGamePaused) or CLUB.hold() or false
 	LOCK.update(now, off)
-	if not off then flickAside(now) end
+	if off then cameraOff() else flickAside(now) knockout(now) camera(now) end
 	COMBAT.update(now, off)
 	FIGHT.beat = now
 end
 -- whatever happens, the buttons never stay taken: no update for a moment (loading, an error) gives them back
-function FIGHT.watch(now) if FIGHT.beat and (now - FIGHT.beat > 300 or now < FIGHT.beat) then FIGHT.beat = nil COMBAT.release() LOCK.release() end end
+function FIGHT.watch(now) if FIGHT.beat and (now - FIGHT.beat > 300 or now < FIGHT.beat) then FIGHT.beat = nil cameraOff() COMBAT.release() LOCK.release() end end

@@ -20,7 +20,8 @@ display_mode fullscreen      # fullscreen / windowed / borderless
 [GRAPHICS]
 fov 0                        # 0 = game default, otherwise 60-110 (experimental)
 letterbox false              # cinematic black bars
-show_hud true                # compact clock + money readout in the top-right corner
+hud_style Modern             # Modern (health and power bars, trouble, weapon, strong moves; the game's own in missions) / Classic
+show_hud true                # clock + money in the top-right corner
 hud_24h false
 hud_scale 0.9
 hud_x 0.93
@@ -65,6 +66,12 @@ car_drag true                # people who are after you can pull you out of a ca
 car_anim true                # play the getting in/out animation
 car_power 1                  # faster acceleration for the car you drive: 1 / 1.5 / 2 / 3
 
+[PHONE AND WEAPONS]
+phone_wall Sunset            # the picture on the phone: Sunset / Night / Day / Colour (the menu colour)
+phone true                   # a short press of D-pad up (up arrow) opens the phone
+calls Now and then           # calls from friends and others: Off / Now and then / Often
+wheel true                   # hold D-pad left (left arrow) for the weapon wheel
+
 [STREET]
 st_talk true                 # hold D-pad Up (or the key below): bribe a prefect or policeman, recruit a student, send your crew
 st_key B
@@ -84,11 +91,17 @@ ui_accent Gold                # Gold / Cyber yellow / Pink / Cyan / Green / Red 
 ui_font Bahnschrift            # Bahnschrift / Segoe UI Semibold / Arial
 
 [FIGHTING]
-fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Mishima (Kazuya) / Jin Kazama / Heihachi Mishima / Ryu / Captain Falcon / Mario / My style / Jimmy (original)
+fight_style Brawler          # Brawler / Boxer (Derby) / Greaser (Johnny) / Bully (Russell) / Jock / Dropout / Gary / Mishima (Kazuya) / Jin Kazama / Heihachi Mishima / Ryu / Captain Falcon / Mario / Paul Phoenix / King / My style / Jimmy (original)
 fight_missions true          # fighting styles work in missions too (never in lessons that wait for Jimmy's own moves)
-fight_advanced true          # locked on: Square light, Triangle heavy, Circle special, X jump, right stick flicks (D-pad left/right switches)
+fight_advanced true          # fighter controls while locked on: light, heavy, special, jump, guard, throws, power meter (D-pad left/right switches)
+fight_camera Fight club      # the fight from the side: Off / Fight club / Always
+fight_bars true              # both fighters' health, Jimmy's power, K.O.
+fight_foes Normal            # enemies that dodge and hit back, with the fighter controls: Off / Normal / Hard
+fight_knock true             # heavy blows send people sliding
+fight_stun true              # strong blows leave them dazed
 lk_on true                  # lock-on keeps an opponent up to 25 metres away; right stick or its click (Tab) changes to another one
 lk_mode Tap or hold         # the lock-on button: Tap or hold, Hold, or Press (every press switches it)
+lk_auto When I attack        # locks on by itself: When I attack / Always / Off
 lk_dash true                # locked on, an attack from up to 7 metres away rushes at the opponent
 fight_hints true             # show those buttons while locked on
 fight_combo true             # combo system: launchers, air hits, finishers, counters after a dodge

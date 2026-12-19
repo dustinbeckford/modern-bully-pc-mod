@@ -51,12 +51,13 @@ local function today(p, what)
 	e.did[what] = true
 	return true
 end
-local CHAT = {"Hey! Nothing much going on here.", "Did you see what happened in class?", "Stay out of trouble, Hopkins.", "We should do something soon!",
-	"Gary is up to something again, I'm telling you.", "Crabblesnitch was looking for you.", "The food today... don't ask.", "Thanks for writing. Made my day."}
-function SOCIAL.text(p)
+SOCIAL.today = today
+function SOCIAL.did(p, what) local e = entry(p) return e.day == LIFE.data().day and e.did and e.did[what] end
+function SOCIAL.text(p) -- the answer comes a little later (phone.lua)
 	if not today(p, "text") then notify(p[2] .. " hasn't answered yet. Try tomorrow.") return end
 	change(p, 2)
-	UI.toast(p[2], CHAT[math.random(table.getn(CHAT))], "phone")
+	notify("Message sent")
+	PHONE.answer(p[1])
 end
 function SOCIAL.gift(p, g)
 	if not today(p, "gift") then notify("One gift a day is enough") return end
@@ -251,7 +252,7 @@ end
 function SOCIAL.invite() return T.inv end
 function SOCIAL.accept()
 	local i = T.inv
-	if not i then return end
+	if not i then notify("Too late") return end
 	T.inv = nil
 	SOCIAL.goOut(i.p, i.place, true)
 end
@@ -262,13 +263,12 @@ local function invites(now)
 	T.nextInv = now + math.random(360000, 720000)
 	local may = {}
 	for _, p in ipairs(SOCIAL.PEOPLE) do
-		if entry(p).like >= 20 then table.insert(may, p) if SOCIAL.steady(p) then table.insert(may, p) table.insert(may, p) end end
+		if entry(p).like >= 20 and not SOCIAL.did(p, "out") then table.insert(may, p) if SOCIAL.steady(p) then table.insert(may, p) table.insert(may, p) end end
 	end
 	if table.getn(may) == 0 then return end
 	local p = may[math.random(table.getn(may))]
 	T.inv = {p = p, place = SOCIAL.favourite(p), t = now}
-	UI.toast(p[2], "Want to hang out at the " .. T.inv.place[1] .. "? (menu, Friends)", "phone")
-	try(SoundPlay2D, "ButtonUp")
+	if not PHONE.invite(p[1]) then PHONE.receive(p[1], "Want to hang out at the " .. T.inv.place[1] .. "?") end -- a call or a message
 end
 
 -- hitting a friend costs friendship

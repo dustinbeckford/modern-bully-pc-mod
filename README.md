@@ -21,6 +21,12 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 - **In the main menu too:** on the title screen, press **F7** or hold **D-pad Down** to change graphics, controller, gameplay and cheat settings before you load a game.
 - **Eight tabs:** Map, Friends, Activities, Garage, Jimmy, World, Cheats, Settings. Every entry is explained on the right. Choose the colour and font under Settings.
 - **Navigation:** Up/Down to move, **Cross** to select, **Circle** to go back, Left/Right to change values, **L1/R1** (Q/E) to change tabs, L2/R2 (PgUp/PgDn) to jump a page.
+- **Jimmy's phone:** a short press of **D-pad Up** (up arrow) takes it out. It slides up at the bottom right, and the game goes on behind it: you can keep walking while you use it.
+  - Nine apps: Messages, Contacts, Map, Jobs, Garage, Fighting, Camera, Jimmy and Settings. Four wallpapers.
+  - Messages are kept as conversations. Friends, the courier office and the fight club write and call you: D-pad Up answers, D-pad Down ignores.
+  - It goes away when somebody hits Jimmy. Settings in the phone: how often people call, or whether D-pad Up opens it at all.
+- **Modern HUD:** slim health and power bars, clock, money, weapon and ammo, stars for trouble, and the street map. It replaces the game's own outside missions. "HUD" under Settings: Modern or Classic.
+- **Weapon wheel:** hold **D-pad Left** (left arrow), pick with the right stick or the mouse, Circle (Space) for the next weapon in a slot, let go to take it. A quick tap goes back to the weapon before.
 - **Garage:** make any bike, scooter or car your own (get in, then Garage > Make this vehicle mine), or buy one.
   - It stays where you leave it, with its paint and its own tuning, and is there again after you save and load.
   - Have it brought to you, get a waypoint to it, or sell it. You start with four spaces and can rent up to twelve.
@@ -43,7 +49,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Each part can be turned off, and distances can be in metres or feet.
 - **Objectives explained:** when a mission gives you an objective, the mod explains what to do in plain language and guides you to its marker. Pause and open **Objective** to read it again.
 - **Fast Travel:** 46 landmarks grouped by district, your waypoint, and locations you pin yourself.
-- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, Mario, or his original moves. All are made of the game's own fighters' moves.
+- **Fighting styles:** Jimmy fights as a Brawler from the start. Also: Boxer, Greaser, Bully, Jock, Dropout, Gary, Mishima (Kazuya), Jin Kazama, Heihachi Mishima, Ryu, Captain Falcon, Mario, Paul Phoenix, King, or his original moves. All are made of the game's own fighters' moves.
 - **X to dodge:** with auto defence off, press X just as a punch or kick comes. It also dodges grabs. If you are already held, X in the first moment breaks you free. With "Reverse grabs of adults" on, prefects, police and other adults are thrown to the ground instead.
   - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack.
   - **Lock-on:** tap the target button to stay on an opponent up to 25 metres away until you tap it again, or hold it ("Lock-on button" in the menu). Attacks from up to 7 metres away rush at them. A flick of the right stick goes to the next one on that side, a click of it (or Tab) to the next one round.
@@ -159,6 +165,25 @@ Hold the target button (L2) to lock on. Bare-handed, with any style except Jimmy
 
 - Light and heavy make the combos below: tap = Square, hold = Triangle.
 - To talk to people you are locked on to, switch to vanilla targeting. In missions, people who aren't fighting keep the normal controls.
+
+**Fighter controls** (also under Fighting style in the game, with the names of your own buttons)
+
+| Controller | Keyboard | Move |
+|---|---|---|
+| R1 or R2, held | Left mouse | Guard; pressed just in time, a parry |
+| R1 + Square | Left mouse + Left Shift | Throw |
+| R1 + Circle | Left mouse + Space | Power move (costs one bar of power) |
+| R1 + Triangle | Left mouse + R | Super (three bars; fewer against somebody nearly beaten) |
+| R1 + X, while being hit | Left mouse + Left Alt | Break out (one bar) |
+| R1 right after a blow lands | Left mouse | Substitution: Jimmy changes places with whoever hit him |
+| R1 + D-pad Up, held | Left mouse + up arrow | Charge power |
+| Stick twice in one direction | Direction twice | Dash or sidestep |
+
+- Jimmy locks on by himself when he hits somebody who is after him.
+- Heavy blows send people sliding, and a wall hurts them again. Some moves stun.
+- Enemies dodge what you repeat. "Smarter enemies": Off, Normal or Hard.
+- The camera from the side is used in the fight club. It can be always on, or off.
+- Paul Phoenix and King are new. The Tekken fighters have a 10-hit combo each, after a dash.
 
 ## Combo system
 
