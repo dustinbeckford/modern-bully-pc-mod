@@ -52,14 +52,21 @@ function SOCIAL.selectPartner(p)
 	LIFE.data().steady = p[1]
 	return true
 end
+local findPerson
 function SOCIAL.jealousy(p)
+	local x, y = PlayerGetPosXYZ()
+	local target = T.out and T.out.p == p and T.out.ped or T.visit and T.visit.p == p and T.visit.ped or findPerson and findPerson(p, x, y)
+	if not target or not yes(PedIsValid, target) then return end
 	for _, q in ipairs(SOCIAL.PEOPLE) do
 		if q ~= p and SOCIAL.dating(q) then
-			local e, before = entry(q), entry(q).jealousy or 0
-			e.jealousy = math.min(100, before + 12)
-			if before < 40 and e.jealousy >= 40 then
-				e.like = math.max(0, e.like - 3)
-				UI.toast(q[2], "I heard you were out with " .. p[2] .. "...", "phone")
+			local witness = findPerson and findPerson(q, x, y)
+			if witness and yes(PedCanSeeObject, witness, gPlayer, 3) and yes(PedCanSeeObject, witness, target, 3) then
+				local e, before = entry(q), entry(q).jealousy or 0
+				e.jealousy = math.min(100, before + 20)
+				if before < 40 and e.jealousy >= 40 then
+					e.like = math.max(0, e.like - 3)
+					UI.toast(q[2], "I saw you with " .. p[2] .. "...", "phone")
+				end
 			end
 		end
 	end
@@ -208,7 +215,7 @@ local function runVisit()
 end
 
 -- ============================================================ bringing somebody along
-local function findPerson(p, x, y)
+findPerson = function(p, x, y)
 	local found, best
 	pcall(function()
 		for q in AllPeds() do
