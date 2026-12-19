@@ -11,6 +11,8 @@ Brings the PC version up to the Vita version, and a phone that looks like one.
 - **Fight camera** from the side: in the fight club, always, or off.
 - **Locking on** by itself when Jimmy hits back.
 - **New fighting styles:** Paul Phoenix and King. The Tekken fighters have a 10-hit combo each, and Kazuya and Captain Falcon moves that only they have.
+- **The Tekken fighters have their own movesets**, rebuilt after Tekken 6: 28 strings with its order of blows, its low kicks and its damage, scaled to Bully. Kazuya 1,2,4,3 and df+1,f+2, Jin 2,1,4 and f+3,3,df+3, Heihachi 1,2,2,1, Paul 1,2,3,1,2 and f+2,3,1, King f+2,2,2 and df+4,3,4, and so on. With the fighter controls, the stick forward or sideways with Square or Triangle starts a string, and the buttons after it choose how it goes on. All of them are in the combo list, can be practised, and can be picked for the auto combo. The movements are still the closest ones Bully has.
+- **Tekken fighters hit as in Tekken 6:** the strong moves of Kazuya, Jin, Heihachi, Paul and King have its damage, scaled to Bully, where Tekken 6 has the same move. In the 10-hit combos every blow has its own strength, the kicks that are low there are low here, and Kazuya's last blow goes through a guard.
 - **Fixed:** on the title screen, the Gameplay page was longer than the screen. Fighting has a page of its own now.
 
 Tested against a mock of the game only, not yet in the real game. Please report problems.

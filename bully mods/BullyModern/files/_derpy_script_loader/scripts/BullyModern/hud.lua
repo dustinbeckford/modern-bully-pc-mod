@@ -14,10 +14,14 @@ local function prompts() -- is one of the social prompts on the screen?
 	return false
 end
 local function show(id, on) try(ToggleHUDComponentVisibility, id, on) end
-local function unlock(id) -- a part the game has locked keeps what it shows
-	if yes(HUDComponentGetLocked, id) then try(ToggleHUDComponentLocked, id, false) H.locked[id] = true end
+-- The two clocks (6 and 15) only listen to what a script shows or hides while they are locked; otherwise the game shows them whenever it
+-- likes (seen on the Vita, which has the same HUD). All other parts are unlocked. H.locked = how it was before, where that had to change
+local CLOCK = {[6] = true, [15] = true}
+local function prepare(id)
+	local v, want = yes(HUDComponentGetLocked, id) and true or false, CLOCK[id] or false
+	if v ~= want then try(ToggleHUDComponentLocked, id, want) H.locked[id] = v end
 end
-local function lockAgain(id) if H.locked[id] then try(ToggleHUDComponentLocked, id, true) H.locked[id] = nil end end
+local function asBefore(id) if H.locked[id] ~= nil then try(ToggleHUDComponentLocked, id, H.locked[id]) H.locked[id] = nil end end
 -- hides one more part by its number, to find out which one a piece on the screen is. Not kept: it starts at Off every time
 function HUD.testItem()
 	return {label = "HUD part test", adjust = true, value = function() if H.test < 0 then return "Off" end return tostring(H.test) end,
@@ -27,14 +31,14 @@ local function test(hide)
 	local id = hide and H.test >= 0 and H.test or nil
 	if H.tried and H.tried ~= id then -- the one before comes back, if it was there: some parts are only shown at times
 		if H.triedWas then show(H.tried, true) end
-		lockAgain(H.tried)
+		asBefore(H.tried)
 		H.tried = nil
 	end
 	if not id then return end
 	for _, g in ipairs(GAME) do if g == id then return end end -- hidden already
 	if H.tried ~= id then
 		H.tried, H.triedWas = id, visible(id)
-		unlock(id)
+		prepare(id)
 	end
 	show(id, false)
 end
@@ -45,14 +49,14 @@ local function meters(hide)
 		if not H.was then return end
 		for _, id in ipairs(GAME) do
 			if H.was[id] then show(id, true) end
-			lockAgain(id)
+			asBefore(id)
 		end
 		H.was, H.radar = nil, nil
 		return
 	end
 	if not H.was then -- what the game showed, to give it back as it was
 		H.was = {}
-		for _, id in ipairs(GAME) do H.was[id] = visible(id) unlock(id) end
+		for _, id in ipairs(GAME) do H.was[id] = visible(id) prepare(id) end
 	end
 	for _, id in ipairs(GAME) do -- every frame: the game shows them again now and then
 		if id ~= RADAR or ownMap() then
