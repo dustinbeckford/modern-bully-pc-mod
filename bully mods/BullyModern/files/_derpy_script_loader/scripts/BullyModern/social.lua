@@ -46,6 +46,12 @@ function SOCIAL.bonus()
 	for _, p in ipairs(SOCIAL.PEOPLE) do if SOCIAL.steady(p) then return 1.1 end end
 	return 1
 end
+function SOCIAL.isActivePartner(p) return SOCIAL.activePartner() == p end
+function SOCIAL.selectPartner(p)
+	if not SOCIAL.steady(p) then return false end
+	LIFE.data().steady = p[1]
+	return true
+end
 function SOCIAL.jealousy(p)
 	for _, q in ipairs(SOCIAL.PEOPLE) do
 		if q ~= p and SOCIAL.dating(q) then
@@ -59,12 +65,12 @@ function SOCIAL.jealousy(p)
 	end
 end
 local function change(p, n)
-	if SOCIAL.steady(p) then return end
 	local e, before = entry(p), SOCIAL.status(p)
 	if n > 0 then
 		n = n * (1 + 0.25 * LIFE.perk("charm"))
 		e.jealousy = math.max(0, e.jealousy - math.max(1, math.floor(n / 2)))
 	end
+	if SOCIAL.steady(p) then return end
 	e.like = math.max(0, math.min(100, e.like + n))
 	if SOCIAL.status(p) ~= before and n > 0 then UI.toast(p[2] .. ": " .. SOCIAL.status(p), "You get on better and better", "gold") end
 end
@@ -148,6 +154,7 @@ function SOCIAL.endVisit()
 	local v = T.visit
 	if not v then return end
 	T.visit = nil
+	closeMenu()
 	CreateThread(function()
 		releaseVisit(v)
 		if AreaGetVisible() == v.area and not AreaIsLoading() then
