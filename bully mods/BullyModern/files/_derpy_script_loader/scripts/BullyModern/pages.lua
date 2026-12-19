@@ -77,6 +77,11 @@ for n, p in ipairs(SOCIAL.PEOPLE) do
 					desc = "Needs 70 % friendship. Makes this girlfriend your active companion. " .. who[2] .. ": " .. TOGETHER.about(who)})
 			end
 		end
+		if SOCIAL.dating(who) then
+			table.insert(items, {label = "Kiss", run = function() SOCIAL.kiss(who) end, side = bar, desc = "Share a kiss when you're close enough."})
+			local held = SOCIAL.holding()
+			table.insert(items, {label = held and held.p == who and "Let go" or "Hold hands", run = function() if held and held.p == who then SOCIAL.stopHolding() else SOCIAL.holdHands(who) end end, side = bar, desc = "Walk together hand-in-hand."})
+		end
 		if SOCIAL.canVisitDorm(who) and SOCIAL.dating(who) then
 			table.insert(items, {label = "Invite to Jimmy's dorm", run = function() SOCIAL.visitDorm(who, "jimmy") end, side = bar, desc = "Invite her to spend time in Jimmy's dorm."})
 			table.insert(items, {label = "Visit her dorm", run = function() SOCIAL.visitDorm(who, "hers") end, side = bar, desc = "Visit her in the girls' dorm."})
