@@ -22,7 +22,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
 - **In the main menu too:** on the title screen, press **F7** or hold **D-pad Down** to change graphics, controller, gameplay and cheat settings before you load a game.
 - **Eight tabs:** Map, Friends, Activities, Garage, Jimmy, World, Cheats, Settings. Every entry is explained on the right. Choose the colour and font under Settings.
 - **Navigation:** Up/Down to move, **Cross** to select, **Circle** to go back, Left/Right to change values, **L1/R1** (Q/E) to change tabs, L2/R2 (PgUp/PgDn) to jump a page.
-- **Jimmy's phone:** a short press of **D-pad Up** (up arrow) takes it out. It slides up at the bottom right, and the game goes on behind it: you can keep walking while you use it.
+- **Jimmy's phone:** a short press of **D-pad Up** (up arrow) takes it out, outdoors or indoors, but not in missions, classes and minigames or while he shops. It slides up at the bottom right, and the game goes on behind it: you can keep walking while you use it.
   - Nine apps: Messages, Contacts, Map, Jobs, Garage, Fighting, Camera, Jimmy and Settings. Four wallpapers.
   - Messages are kept as conversations. Friends, the courier office and the fight club write and call you: D-pad Up answers, D-pad Down ignores.
   - It goes away when somebody hits Jimmy. Settings in the phone: how often people call, or whether D-pad Up opens it at all.

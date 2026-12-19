@@ -16,6 +16,7 @@ end
 local function show(id, on) try(ToggleHUDComponentVisibility, id, on) end
 -- The two clocks (6 and 15) only listen to what a script shows or hides while they are locked; otherwise the game shows them whenever it
 -- likes (seen on the Vita, which has the same HUD). All other parts are unlocked. H.locked = how it was before, where that had to change
+-- The game takes that lock away again whenever a save is loaded and after every knockout, so it is looked at every frame.
 local CLOCK = {[6] = true, [15] = true}
 local function prepare(id)
 	local v, want = yes(HUDComponentGetLocked, id) and true or false, CLOCK[id] or false
@@ -58,6 +59,7 @@ local function meters(hide)
 		H.was = {}
 		for _, id in ipairs(GAME) do H.was[id] = visible(id) prepare(id) end
 	end
+	for id in pairs(CLOCK) do prepare(id) end
 	for _, id in ipairs(GAME) do -- every frame: the game shows them again now and then
 		if id ~= RADAR or ownMap() then
 			show(id, false)

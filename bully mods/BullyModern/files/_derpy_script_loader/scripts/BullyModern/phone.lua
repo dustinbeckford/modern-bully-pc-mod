@@ -147,7 +147,14 @@ local function somebody(now) -- a call, or a message, out of the blue
 end
 
 -- ============================================================ every frame
-local function quietHere() return BM.free() and AreaGetVisible() == 0 and not BM.busy end -- the game uses the D-pad itself in classes, shops and games
+-- trying on clothes, at the barber or at a shop's counter: the game uses the D-pad there. It sets these two itself
+local function browsing()
+	if AreaGetVisible() == 0 then return false end
+	if type(shared) == "table" and (shared.playerShopping or shared.PlayerInClothingManager) then return true end
+	return yes(PedIsPlaying, gPlayer, "/Global/Ambient/MissionSpec/Clothing", true)
+end
+local function mayUse() return BM.free() and not BM.busy and not browsing() end -- indoors too; not in missions, classes and games
+local function quietHere() return AreaGetVisible() == 0 and mayUse() end -- others only call outdoors: what they ask for starts there
 function PHONE.calm(now)
 	return not C and not gMenuOpen and not PHOTO.on() and quietHere() and not LOCK.kept() and now - (Q.hurt or -99999) > 15000 and not RACE.on() and not SOCIAL.out()
 end
@@ -178,10 +185,10 @@ function PHONE.update(now)
 	local off = gMenuOpen or PHOTO.on() or yes(IsTypingActive) or BM.down(10) or BM.down(11) or BM.down(12) or BM.down(13)
 	local u, d = tap(UP, now, off), tap(DOWN, now, off)
 	if C then
-		if gMenuOpen or yes(MissionActive) or BM.busy then lost() else runCall(now, u, d) end
+		if gMenuOpen or yes(MissionActive) or BM.busy or browsing() then lost() else runCall(now, u, d) end
 		return
 	end
-	if u and S.phone and quietHere() and not LOCK.kept() then PHONE.open() return end
+	if u and S.phone and mayUse() and not LOCK.kept() then PHONE.open() return end
 	if S.calls == "Off" then Q.next = nil return end
 	if not Q.next or Q.every ~= S.calls then plan(now) end
 	if now < Q.next then return end
