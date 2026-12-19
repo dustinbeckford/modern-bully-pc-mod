@@ -1,6 +1,6 @@
 ## 3.3
 
-Unpack `BullyModern.zip` and run `INSTALL.bat`. This is the only release; it includes everything from the versions below.
+Unpack `BullyModern.zip` and run `INSTALL.bat`. It includes everything from the versions below.
 
 Brings the PC version up to the Vita version, and a phone that looks like one.
 
