@@ -69,6 +69,7 @@ for n, p in ipairs(SOCIAL.PEOPLE) do
 				table.insert(items, {label = "Ask to start dating", run = function() SOCIAL.askDating(who) end, side = bar,
 					desc = "Needs 60 % friendship. You can date more than one person."})
 			elseif SOCIAL.steady(who) then
+				if not SOCIAL.isActivePartner(who) then table.insert(items, {label = "Make active companion", run = function() SOCIAL.selectPartner(who) end, side = bar, desc = "Choose who accompanies Jimmy and supplies the Together perks."}) end
 				table.insert(items, {label = "Break up", run = function() SOCIAL.askSteady(who) end, side = bar, desc = "End this relationship. Other relationships are unaffected."})
 				table.insert(items, 1, {label = "Together  >", run = function() push("together") end, side = bar, desc = "Things for the two of you: stay together, a day out, a race, homework, the fight club as a team."})
 			else
