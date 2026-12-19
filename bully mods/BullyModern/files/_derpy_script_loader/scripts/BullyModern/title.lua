@@ -74,6 +74,7 @@ local PAGES = {
 		{"Fight camera", "fight_camera", "Fight club", {"Off", "Fight club", "Always"}, plain},
 		{"Health and power bars", "fight_bars", true},
 		{"Smarter enemies", "fight_foes", "Normal", {"Off", "Normal", "Hard"}, plain},
+		{"Enemy levels", "fight_levels", "Normal", {"Off", "Normal", "Hard"}, plain},
 		{"Knockback", "fight_knock", true},
 		{"Stuns", "fight_stun", true},
 		{"Long lock-on", "lk_on", true},

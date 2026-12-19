@@ -97,6 +97,7 @@ fight_advanced true          # fighter controls while locked on: light, heavy, s
 fight_camera Fight club      # the fight from the side: Off / Fight club / Always
 fight_bars true              # both fighters' health, Jimmy's power, K.O.
 fight_foes Normal            # enemies that dodge and hit back, with the fighter controls: Off / Normal / Hard
+fight_levels Normal          # enemies get stronger with your level, and by their group: Off / Normal / Hard
 fight_knock true             # heavy blows send people sliding
 fight_stun true              # strong blows leave them dazed
 lk_on true                  # lock-on keeps an opponent up to 25 metres away; right stick or its click (Tab) changes to another one

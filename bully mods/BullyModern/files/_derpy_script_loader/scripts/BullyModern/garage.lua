@@ -20,7 +20,7 @@ local TUNES = {"t_top", "t_acc", "t_grip", "t_brake", "t_steer"}
 
 function GARAGE.list() return LIFE.data().cars end
 function GARAGE.space() return LIFE.data().space end
-local function fee(cents) return math.floor(cents * (1 - 0.5 * LIFE.perk("wheels"))) end
+local function fee(cents) return math.floor(cents * (1 - 0.5 * LIFE.perk("wheels")) * (1 - TOGETHER.perk("cars"))) end
 GARAGE.fee = fee
 local function pay(cents)
 	if cents <= 0 then return true end

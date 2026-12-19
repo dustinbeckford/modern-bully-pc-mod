@@ -24,21 +24,19 @@ local function entry(p)
 	return all[p[1]]
 end
 SOCIAL.entry = entry
-function SOCIAL.like(p) return entry(p).like end
 function SOCIAL.steady(p) return LIFE.data().steady == p[1] end
+function SOCIAL.like(p) return SOCIAL.steady(p) and 100 or entry(p).like end -- always, whatever happens in the story
 function SOCIAL.status(p)
 	if SOCIAL.steady(p) then return "Going steady" end
-	for _, s in ipairs(STEPS) do if entry(p).like >= s[1] then return s[2] end end
+	for _, s in ipairs(STEPS) do if SOCIAL.like(p) >= s[1] then return s[2] end end
 end
 function SOCIAL.bonus() if LIFE.data().steady then return 1.1 end return 1 end
 local function change(p, n)
+	if SOCIAL.steady(p) then return end
 	local e, before = entry(p), SOCIAL.status(p)
 	if n > 0 then n = n * (1 + 0.25 * LIFE.perk("charm")) end
 	e.like = math.max(0, math.min(100, e.like + n))
-	if n < 0 and SOCIAL.steady(p) and e.like < 40 then
-		LIFE.data().steady = nil
-		UI.toast(p[2] .. " broke up with you", "Make up for it", "bad")
-	elseif SOCIAL.status(p) ~= before and n > 0 then UI.toast(p[2] .. ": " .. SOCIAL.status(p), "You get on better and better", "gold") end
+	if SOCIAL.status(p) ~= before and n > 0 then UI.toast(p[2] .. ": " .. SOCIAL.status(p), "You get on better and better", "gold") end
 end
 SOCIAL.change = change
 
@@ -69,16 +67,17 @@ end
 function SOCIAL.askSteady(p)
 	if SOCIAL.steady(p) then
 		LIFE.data().steady = nil
-		change(p, -15)
+		entry(p).like = 85
 		notify("You and " .. p[2] .. " are just friends now")
 		return
 	end
 	if entry(p).like < 70 then UI.toast(p[2], "I like you, but let's get to know each other first.", "phone") return end
 	local old = LIFE.data().steady
-	for _, q in ipairs(SOCIAL.PEOPLE) do if q[1] == old then entry(q).like = math.max(0, entry(q).like - 30) end end
+	for _, q in ipairs(SOCIAL.PEOPLE) do if q[1] == old then entry(q).like = 50 end end
 	LIFE.data().steady = p[1]
+	entry(p).like = 100
 	LIFE.earn(200)
-	UI.toast("You and " .. p[2] .. " are going steady", "10 % more XP, and more messages", "gold")
+	UI.toast("You and " .. p[2] .. " are going steady", "From now on always on your side. More to do: Together, on the page", "gold")
 end
 
 -- ============================================================ bringing somebody along
@@ -137,42 +136,50 @@ local function endOuting(text, good)
 		try(PedMakeAmbient, o.ped)
 	end
 	if WP.user and WP.user.name == o.label then WP.clear(true) end
-	if good then
+	if good and o.mode == "race" then UI.toast(o.p[2], text, "gold")
+	elseif good then
 		local n = 12
 		if o.place[1] == o.p[5] then n = n + 5 end
 		if o.invited then n = n + 4 end
 		change(o.p, n)
 		LIFE.count("outings")
-		LIFE.earn(100)
+		LIFE.earn(o.mode and 250 or 100)
 		local ok, max = try(PedGetMaxHealth, gPlayer)
 		if ok and max then PlayerSetHealth(max) end
 		UI.toast("A good time with " .. o.p[2], text, "gold")
 		try(SoundPlayAmbientSpeechEvent, o.ped, "THANKS_JIMMY")
-	else UI.toast(o.p[2], text, "bad") end
+	else UI.toast(o.p[2], text, o.mode and "phone" or "bad") end
 end
 function SOCIAL.cancel()
-	if T.out then change(T.out.p, -3) endOuting("Oh. Okay. Another time, then.") end
+	if T.out and T.out.mode then endOuting("See you later, Jimmy!")
+	elseif T.out then change(T.out.p, -3) endOuting("Oh. Okay. Another time, then.") end
 end
 function SOCIAL.out() return T.out end
-function SOCIAL.goOut(p, place, invited)
+local function heading(o, l) -- the next place
+	if WP.user and WP.user.name == o.label then WP.clear(true) end
+	o.place, o.label, o.there, o.t = l, l[1] .. " with " .. o.p[2], nil, GetTimer()
+	WP.set(o.label, l[2], l[3], l[4], 0)
+end
+function SOCIAL.goOut(p, place, invited, mode, more) -- mode: "stay", "day" with more places, "race" (together.lua)
 	if entry(p).like < 10 and not invited then UI.toast(p[2], "I hardly know you.", "phone") return end
 	if not canMeet() then return end
 	local e = entry(p)
+	if mode and mode ~= "stay" and SOCIAL.did(p, mode) then notify("Tomorrow again with " .. p[2]) return end
 	if not invited and e.day == LIFE.data().day and e.did and e.did.out then notify("You already went out with " .. p[2] .. " today") return end
 	closeMenu()
 	CreateThread(function()
 		STREET.dismiss(true)
 		local q = SOCIAL.bringPerson(p)
 		if not q then notify(p[2] .. " can't make it") return end
-		today(p, "out")
+		if mode ~= "stay" then today(p, mode or "out") end
 		e.att = nil
 		try(PedSetPedToTypeAttitude, q, 13, 4)
 		try(PedRecruitAlly, gPlayer, q)
-		local label = place[1] .. " with " .. p[2]
-		T.out = {p = p, ped = q, place = place, label = label, t = GetTimer(), invited = invited}
+		T.out = {p = p, ped = q, t = GetTimer(), invited = invited, mode = mode, more = more or {}}
 		STREET.guest(q)
-		WP.set(label, place[2], place[3], place[4], 0)
-		UI.toast(p[2], "Let's go to the " .. place[1] .. "!", "phone")
+		if not place then UI.toast(p[2], "I'm with you. Where are we going?", "phone") return end
+		heading(T.out, place)
+		UI.toast(p[2], mode == "race" and "Race you to the " .. place[1] .. "!" or "Let's go to the " .. place[1] .. "!", "phone")
 	end)
 end
 local function runOuting(now)
@@ -181,10 +188,12 @@ local function runOuting(now)
 	if yes(MissionActive) then endOuting("You're busy, I see. Another time!") return end
 	if not yes(PedIsValid, o.ped) then endOuting("I had to go. See you!") return end
 	if yes(PedIsDead, o.ped) then change(o.p, -10) endOuting("Ouch. That was NOT fun.") return end
-	if now - o.t > 900000 then change(o.p, -5) endOuting("This is taking forever. I'm going home.") return end
+	if o.mode ~= "stay" and now - o.t > 900000 then change(o.p, -5) endOuting("This is taking forever. I'm going home.") return end
 	if AreaGetVisible() ~= 0 then return end
+	if o.mode == "race" then TOGETHER.race(o, now) return end
 	local x, y, z = PlayerGetPosXYZ()
-	local dx, dy = x - o.place[2], y - o.place[3]
+	local dx, dy = 1000, 0
+	if o.place then dx, dy = x - o.place[2], y - o.place[3] end
 	local px, py = PedGetPosXYZ(o.ped)
 	local d = (px - x) * (px - x) + (py - y) * (py - y)
 	if dx * dx + dy * dy < 200 and not yes(PlayerIsInAnyVehicle) then
@@ -193,7 +202,10 @@ local function runOuting(now)
 			try(PedSetPosXYZ, o.ped, x + math.sin(h) * 2, y - math.cos(h) * 2, z + 0.1)
 		end
 		o.there = o.there or now
-		if now - o.there > 4000 then endOuting("You hung out at the " .. o.place[1] .. " and feel great", true) end
+		if now - o.there > 4000 and o.more[1] then
+			UI.toast(o.p[2], "That was fun. Now the " .. o.more[1][1] .. "!", "phone")
+			heading(o, table.remove(o.more, 1))
+		elseif now - o.there > 4000 then endOuting("You hung out at the " .. o.place[1] .. " and feel great", true) end
 		return
 	end
 	o.there = nil
@@ -286,13 +298,19 @@ local function quarrels(now)
 				for _, p in ipairs(SOCIAL.PEOPLE) do
 					if p[3] == m and okh and hp and now > (T.hits[p[1]] or 0) and not BM.busy then
 						T.hits[p[1]] = now + 60000
-						if entry(p).like > 5 then change(p, -12) UI.toast(p[2], "What was THAT for?!", "bad") end
+						if SOCIAL.steady(p) then UI.toast(p[2], "Careful! It's me!", "phone")
+						elseif entry(p).like > 5 then change(p, -12) UI.toast(p[2], "What was THAT for?!", "bad") end
 					end
 				end
 			end
 		end
 	end
 end
+SOCIAL.env = {apply = function() LIFE.apply() end, partner = function() local id = LIFE.data().steady if id then for _, p in ipairs(SOCIAL.PEOPLE) do if p[1] == id then return p end end end end,
+	name = function(p) return p[2] end, is = function(q, p) local ok, m = try(PedGetModelId, q) return ok and m == p[3] end, once = today, did = SOCIAL.did, out = function() return T.out end,
+	places = function() return SOCIAL.places() end, favourite = function(p) return SOCIAL.favourite(p) end, pay = function(c) return GARAGE.pay(c) end, give = function(c) giveMoney(c) end, close = function() closeMenu() end,
+	go = function(p, l, mode) local place = l and table.remove(l, 1) SOCIAL.goOut(p, place, true, mode, l) end, job = function(f) CreateThread(function() f(Wait) end) end,
+	finish = function(o, text, good) if T.out == o then endOuting(text, good) end end, team = function(p) CLUB.team(p) end}
 function SOCIAL.reset() T = {t = 0} end
 function SOCIAL.update(now)
 	if now < T.t and T.t - now < 2000 then return end

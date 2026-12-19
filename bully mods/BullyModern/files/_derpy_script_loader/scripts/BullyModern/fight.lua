@@ -166,14 +166,20 @@ function FIGHT.me() -- Jimmy's name over his health, with the power meter behind
 end
 local function drawLock()
 	local m, hp, n, foe = LOCK.info()
-	if not m or PHOTO.on() or CLUB.foes() then return end
+	if PHOTO.on() or CLUB.foes() or MOKUJIN.on() then return end
+	local aimed = not m and yes(IsButtonPressed, TARGET, 0) and BM.num(PedGetTargetPed, gPlayer) -- the game's own targeting shows the level as well
+	if aimed and aimed >= 0 and aimed ~= gPlayer and LEVELS.of(aimed) and not yes(PedIsDead, aimed) then
+		m, hp, n, foe = math.floor(FOE.distance(aimed) + 0.5), (BM.num(PedGetHealth, aimed) or 0) * 100 / math.max(1, BM.num(PedGetMaxHealth, aimed) or 100), 0, aimed
+		if m > 100 then return end
+	end
+	if not m then return end
 	if S.fight_bars and S.fight_advanced and m < 8 and COMBAT.aiming() then -- both of them, as in a fighting game
 		local max = BM.num(PedGetMaxHealth, gPlayer) or 100
-		UI.fightBars((PlayerGetHealth() or 0) / math.max(1, max), {{part = hp / 100, name = STREET.name(foe)}})
+		UI.fightBars((PlayerGetHealth() or 0) / math.max(1, max), {{part = hp / 100, name = LEVELS.name(foe)}})
 		return
 	end
 	local r, g, b = UI.accent()
-	local text = "LOCKED ON    " .. m .. " m"
+	local text = (LEVELS.of(foe) and LEVELS.name(foe) or "LOCKED ON") .. "    " .. m .. " m"
 	if LOCK.kept() then text = text .. "    press again to let go" end
 	if n > 1 then text = text .. "    " .. n .. " opponents" end
 	UI.text(text, 0.5, 0.052, 0.9, "C", r, g, b)

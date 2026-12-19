@@ -2,6 +2,12 @@
 
 Brings the PC version up to the Vita version, and a phone that looks like one.
 
+- **Enemy levels.** Opponents have a level now: yours, and more or less by the group they belong to. Nerds are weaker, bullies a bit stronger, greasers stronger, police the strongest. It decides how much they can take, how hard they hit and how often they see an attack coming, and it grows with your own level. You see it while you aim at them ("LV 14 GREASER"). "Enemy levels" in the fighting settings: Off, Normal, Hard. Not in missions and not in the fight club.
+- **Mokujin practice.** An opponent in the warehouse who fights like somebody else every round: Kazuya, King, Ryu, the boxers and the rest, with the strings and specials of that fighter. D-pad left or right (or the arrow keys) brings the next one. 20 XP for every round you win.
+- **Going steady means something now.** Whoever you go steady with is always on your side: full friendship that nothing in the story takes away, never fights you, steps in when somebody attacks you, and has a small present for you once a day. Only you can end it. Story missions keep their own roles.
+- **More to do together,** on the new page "Together": stay with me (for as long as you like, also in the car), a day out to three places, a foot race, something to eat, homework (25% more XP for ten minutes), and the fight club as a team.
+- **Every partner is good for something:** Zoe for races, Beatrice for homework, Lola for cheaper vehicles, Pinky for bigger presents, Mandy for power in fights, Gord for money, Kirby for harder hits, Cornelius for XP, Vance for cheaper bribes, Trent for a bigger crew.
+- **Team-up attack:** with the fighter controls, locked on and your partner near, guard and D-pad Down (arrow down): they stun the opponent, Jimmy does his heavy move, and they kick him away. Every 25 seconds, not in missions.
 - **Jimmy's phone, as in GTA:** a short press of D-pad Up (up arrow) slides it up at the bottom right. Nine apps on a home screen, conversations, pictures for contacts, a screen for calls, four wallpapers. The game goes on behind it and Jimmy can walk while he uses it. Friends, the courier office and the fight club call you while you walk around.
 - **Modern HUD** instead of the game's, outside missions: health, power, clock, money, weapon and ammo, trouble, the street map, and the strong moves while you fight. "HUD" under Settings: Modern or Classic.
 - **Weapon wheel:** hold D-pad Left (left arrow). Works with the right stick and the mouse.

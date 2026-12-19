@@ -75,6 +75,7 @@ DEFAULTS = {
 	fight_camera = cfgPick("fight_camera", "Fight club", {"Off", "Fight club", "Always"}), -- the fight from the side: Off / Fight club / Always
 	fight_bars = cfgBool("fight_bars", true),         -- health, power and K.O. of a fight
 	fight_foes = cfgPick("fight_foes", "Normal", {"Off", "Normal", "Hard"}),      -- enemies that dodge and hit back: Off / Normal / Hard (foe.lua)
+	fight_levels = cfgPick("fight_levels", "Normal", {"Off", "Normal", "Hard"}),  -- enemies get stronger with Jimmy's level, and by their group (level.lua)
 	fight_knock = cfgBool("fight_knock", true),       -- heavy blows send them sliding (ninja.lua)
 	fight_stun = cfgBool("fight_stun", true),         -- strong blows leave them dazed
 	-- the HUD, the weapon wheel and the phone
@@ -624,7 +625,7 @@ local function updateMoney(now)
 	if not ok or type(m) ~= "number" or now - (MONEY.t or 0) > 1000 then MONEY.last = nil end
 	MONEY.t = now
 	if not ok or type(m) ~= "number" then return end
-	local mult = (S.money_mult or 1) * (1 + 0.1 * LIFE.perk("hustle"))
+	local mult = (S.money_mult or 1) * (1 + 0.1 * LIFE.perk("hustle") + TOGETHER.perk("money"))
 	if mult > 1 and MONEY.last and now > MONEY.skip and m > MONEY.last and m - MONEY.last <= 500000 then
 		local extra = math.floor((m - MONEY.last) * (mult - 1) + 0.5)
 		try(PlayerAddMoney, extra, false)
@@ -1156,6 +1157,7 @@ end
 function BM.sync() -- every frame, before any of them runs
 	BM.me = gPlayer
 	BM.S.stun, BM.S.knock, BM.S.foes = S.fight_stun, S.fight_knock, S.fight_foes
+	BM.S.levels = S.fight_levels
 end
 BM.sync()
 LoadScript("guide_data.lua")
@@ -1166,7 +1168,7 @@ LoadScript("lock.lua")
 LoadScript("fight.lua")
 LoadScript("street.lua")
 for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "train.lua", "photo.lua", "race.lua", "maker.lua", "extra.lua",
-	"tekken.lua", "ninja.lua", "foe.lua", "hud.lua", "wheel.lua"}) do LoadScript(f) end
+	"tekken.lua", "ninja.lua", "level.lua", "together.lua", "foe.lua", "hud.lua", "wheel.lua"}) do LoadScript(f) end
 -- the car's values in the game's handling table are set by xinput1_3.dll, which reads them from pad_settings.ini
 gTune = {row = 0, 100, 100, 100, 100, 100}
 function BM.sit()
@@ -1174,6 +1176,7 @@ function BM.sit()
 	return veh, veh and isCar(veh)
 end
 function BM.setting(k, v) storeSetting(k, v) end
+TOGETHER.start(SOCIAL.env)
 STREET.start({S = S, notify = notify, me = function() return gPlayer end, lesson = FIGHT.lesson,
 	cross = function() return not gMenuOpen and not PHOTO.on() and yes(IsButtonPressed, 7, 0) end, free = function() return inFreeRoam() and not BM.busy end,
 	rode = SOCIAL.rode, painted = GARAGE.painted, bribed = function() LIFE.count("bribes") LIFE.earn(15) end,
@@ -1696,6 +1699,7 @@ PAGES.fight = {title = "FIGHTING STYLE", items = function()
 	table.insert(items, cycleItem("Fight camera", "fight_camera", FIGHT.CAMERAS, tostring))
 	table.insert(items, toggleItem("Health and power bars", "fight_bars"))
 	table.insert(items, cycleItem("Smarter enemies", "fight_foes", FOE.LEVELS, tostring))
+	table.insert(items, cycleItem("Enemy levels", "fight_levels", LEVELS.MODES, tostring))
 	table.insert(items, toggleItem("Knockback", "fight_knock"))
 	table.insert(items, toggleItem("Stuns", "fight_stun"))
 	table.insert(items, toggleItem("Show its buttons", "fight_hints"))
@@ -1711,6 +1715,7 @@ PAGES.fight = {title = "FIGHTING STYLE", items = function()
 	table.insert(items, toggleItem("Combo counter", "fight_counter"))
 	table.insert(items, link("Combo guide", "guide"))
 	table.insert(items, link("Combo practice", "train"))
+	table.insert(items, {label = "Mokujin practice", run = TRAIN.mokujin})
 	table.insert(items, link("Make your own style", "maker"))
 	table.insert(items, link("Make your own combo", "mycombo"))
 	table.insert(items, toggleItem("In missions too", "fight_missions"))
@@ -1921,6 +1926,8 @@ local function updateLife(now)
 	guard("fight club", CLUB.update, now)
 	guard("photo mode", PHOTO.update, now)
 	guard("phone", PHONE.update, now)
+	guard("enemy levels", LEVELS.update, now)
+	guard("going steady", TOGETHER.update, now)
 	guard("enemies", FOE.update, now)
 	guard("stuns and knockback", COMBAT.more, now)
 	guard("modern HUD", HUD.update, now, gMenuOpen and not PHONE.up() or PHOTO.on() or BM.busy ~= nil)
@@ -1992,7 +1999,7 @@ function main()
 		elseif inFreeRoam() and not PHOTO.on() then
 			if IsKeyBeingPressed(S.menu_key) then
 				openMenu("phone")
-			elseif IsButtonPressed(S.menu_button, 0) then
+			elseif IsButtonPressed(S.menu_button, 0) and not TOGETHER.held() then
 				holdStart = holdStart or now
 				if now - holdStart >= S.menu_hold_ms then
 					holdStart = nil

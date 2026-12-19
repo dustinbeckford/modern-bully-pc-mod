@@ -31,12 +31,13 @@ end
 function LIFE.earn(points, why)
 	local d = LIFE.data()
 	local before = LIFE.level()
-	d.xp = d.xp + math.floor(points * SOCIAL.bonus() + 0.5)
+	points = points * SOCIAL.bonus() * (1 + TOGETHER.boost())
+	d.xp = d.xp + math.floor(points + 0.5)
 	local after = LIFE.level()
 	if after > before then
 		UI.toast("LEVEL " .. after, "New perk point: menu, Jimmy, Perks", "gold")
 		try(SoundPlay2D, "RightAnswer")
-	elseif why then UI.toast(why, "+" .. math.floor(points * SOCIAL.bonus() + 0.5) .. " XP") end
+	elseif why then UI.toast(why, "+" .. math.floor(points + 0.5) .. " XP") end
 end
 
 -- ============================================================ perks
@@ -70,10 +71,10 @@ function LIFE.resetPerks()
 	LIFE.apply()
 	notify("All perk points are back")
 end
-function LIFE.damage() return 1 + 0.15 * LIFE.perk("fists") end
+function LIFE.damage() return 1 + 0.15 * LIFE.perk("fists") + TOGETHER.perk("hit") end
 function LIFE.apply()
-	STREET.MAX = 3 + LIFE.perk("leader")
-	STREET.discount = 1 - 0.2 * LIFE.perk("tongue")
+	STREET.MAX = 3 + LIFE.perk("leader") + TOGETHER.perk("crew")
+	STREET.discount = (1 - 0.2 * LIFE.perk("tongue")) * (1 - TOGETHER.perk("bribe"))
 end
 
 -- ============================================================ daily challenges

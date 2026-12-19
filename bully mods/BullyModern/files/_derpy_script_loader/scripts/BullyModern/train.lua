@@ -3,7 +3,8 @@
 
 TRAIN = {behave = "Stand still"}
 local try, yes, notify = BM.try, BM.yes, BM.notify
-TRAIN.BEHAVE = {"Stand still", "Fight back"}
+TRAIN.BEHAVE = {"Stand still", "Fight back", "Mokujin"} -- Mokujin: fights with the moves of another fighter every round (level.lua)
+local CAST = {99, 85, 146, 17} -- Mokujin: whose own moves foe.lua knows; the next one if it doesn't
 
 function TRAIN.how(id) return COMBAT.how(COMBAT.find(S.fight_style), id) end
 function TRAIN.list() return COMBAT.list(COMBAT.find(S.fight_style)) end
@@ -76,7 +77,21 @@ function TRAIN.ended() -- the combo is over
 	if T.showing then T.showing = nil end
 end
 
+local function beginMoku()
+	T.came, T.known = GetTimer(), nil
+	MOKUJIN.start({ped = function() return T.ped end, again = beside, shout = function(a, b, ms) FIGHT.shout(a, b, ms) end})
+end
 local function calm(p)
+	if TRAIN.behave == "Mokujin" then
+		if not MOKUJIN.on() then T.still = nil TRAIN.pick(0) beginMoku() end
+		return
+	elseif MOKUJIN.on() then
+		MOKUJIN.stop()
+		T.still = nil
+		try(PedSetMinHealth, p, 0)
+		try(PedSetMaxHealth, p, 5000)
+		try(PedSetHealth, p, 5000)
+	end
 	local still = TRAIN.behave ~= "Fight back"
 	if T.still == still then return end
 	T.still = still
@@ -86,7 +101,7 @@ local function calm(p)
 end
 local function bring()
 	local r = CLUB.RING
-	T.ped = CLUB.pedAt(99, r.x + 1.3, r.y)
+	T.ped = CLUB.pedAt(CAST[T.cast or 1], r.x + 1.3, r.y)
 	if not T.ped then return false end
 	try(PedClearAllWeapons, T.ped)
 	try(PedSetMaxHealth, T.ped, 5000)
@@ -100,6 +115,7 @@ local function far(p)
 	return not ok or not a or (a - x) * (a - x) + (b - y) * (b - y) > 36
 end
 function TRAIN.start(n)
+	if (n or 0) > 0 and TRAIN.behave == "Mokujin" then TRAIN.behave = "Stand still" end -- a combo to learn needs somebody who stands still
 	if T.on then TRAIN.pick(n or 0) closeMenu() return end
 	if table.getn(TRAIN.list()) == 0 then notify("Choose another fighting style first") return end
 	CLUB.run(function()
@@ -122,7 +138,17 @@ function TRAIN.start(n)
 					if not bring() then break end
 				end
 				calm(T.ped)
-				if not COMBAT.combo() then
+				if MOKUJIN.on() then
+					if (PlayerGetPunishmentPoints() or 0) > 0 then PlayerSetPunishmentPoints(0) end
+					if far(T.ped) and not gMenuOpen then beside() end
+					if STREET.treeOf(T.ped, now) then T.known = true
+					elseif not T.known and now - T.came > 6000 and CAST[(T.cast or 1) + 1] then -- nobody knows his moves: somebody else
+						T.cast = (T.cast or 1) + 1
+						MOKUJIN.stop()
+						CLUB.remove(T.ped)
+						if not bring() then break end
+					end
+				elseif not COMBAT.combo() then
 					try(PedSetHealth, T.ped, 5000)
 					local ok, max = try(PedGetMaxHealth, gPlayer)
 					if ok and max then PlayerSetHealth(max) end
@@ -130,6 +156,7 @@ function TRAIN.start(n)
 					if far(T.ped) and not gMenuOpen then beside() end
 				end
 			end
+			if not gMenuOpen then MOKUJIN.update(now) end
 			if T.demo and now > T.demo and not gMenuOpen then
 				T.demo = nil
 				COMBAT.play(T.steps)
@@ -141,16 +168,19 @@ function TRAIN.start(n)
 				if T.style ~= S.fight_style or T.adv ~= S.fight_advanced then T.style, T.adv = S.fight_style, S.fight_advanced if T.trial then TRAIN.pick(1) end end
 				local l, r = BM.pressed(0, "LEFT"), BM.pressed(1, "RIGHT")
 				if COMBAT.aiming() then l, r = nil, nil end -- there they change the targeting
-				if l then TRAIN.pick(T.n - 1) elseif r then TRAIN.pick(T.n + 1) elseif BM.pressed(2, "UP") and not (COMBAT.aiming() and FIGHT.guarding()) then TRAIN.demonstrate() end
+				if MOKUJIN.on() then if l or r then MOKUJIN.skip() end
+				elseif l then TRAIN.pick(T.n - 1) elseif r then TRAIN.pick(T.n + 1) elseif BM.pressed(2, "UP") and not (COMBAT.aiming() and FIGHT.guarding()) then TRAIN.demonstrate() end
 			end
 		end
+		MOKUJIN.stop()
 		CLUB.remove(T.ped)
 		COMBAT.stop()
 		T = {}
 	end, true)
 end
 function TRAIN.stop() T.on = nil closeMenu() end
-function TRAIN.reset() T = {} end
+function TRAIN.reset() MOKUJIN.stop() T = {} end
+function TRAIN.mokujin() TRAIN.behave = "Mokujin" TRAIN.start(0) end
 
 function TRAIN.draw(now)
 	if not T.on then return end
@@ -165,7 +195,18 @@ function TRAIN.draw(now)
 	DrawRectangle(x, y, w, 0.003, ar, ag, ab, 255)
 	local pad = BM.usingPad()
 	local all = table.getn(TRAIN.list())
-	if not T.trial then
+	if MOKUJIN.on() then
+		local won, lost, r = MOKUJIN.score()
+		UI.text("MOKUJIN", x + 0.012, y + 0.014, 1.1, "L", ar, ag, ab)
+		UI.text(won .. " : " .. lost, x + w - 0.012, y + 0.014, 1.1, "R", 255, 255, 255)
+		UI.text("Round " .. r .. ", fights like " .. MOKUJIN.who(), x + 0.012, y + 0.052, 0.8, "L", 225, 228, 235, 255, w - 0.024)
+		UI.text(pad and "D-pad left / right: another fighter" or "Left / right arrow: another fighter", x + 0.012, y + 0.092, 0.75, "L", 180, 186, 198)
+		if S.fight_bars and not gMenuOpen then
+			local max = BM.num(PedGetMaxHealth, gPlayer) or 200
+			UI.fightBars(((PlayerGetHealth() or 0) - 12) / math.max(1, max - 12), {{part = MOKUJIN.health() / 100, name = "Mokujin"}})
+		end
+		return
+	elseif not T.trial then
 		UI.text("FREE PRACTICE", x + 0.012, y + 0.014, 1.1, "L", ar, ag, ab)
 		UI.text("Try whatever you like.", x + 0.012, y + 0.052, 0.8, "L", 225, 228, 235)
 		UI.text(pad and "D-pad right: the first of " .. all .. " combos" or "Right arrow: the first of " .. all .. " combos", x + 0.012, y + 0.082, 0.8, "L", 180, 186, 198, 255, w - 0.024)

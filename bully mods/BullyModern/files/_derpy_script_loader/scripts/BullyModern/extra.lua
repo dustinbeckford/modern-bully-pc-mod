@@ -28,7 +28,7 @@ local getR, setR = store("race")
 RACE.start({me = function() return gPlayer end, sit = function() return BM.sit() end, places = SOCIAL.places,
 	goal = function(name, x, y, z) if name then WP.set(name, x, y, z, 0) else WP.clear(true) end end,
 	show = function(head, line) shown = {head = head, line = line, t = GetTimer()} end,
-	toast = UI.toast, notify = notify, get = getR, set = setR, give = function(c) giveMoney(c) end, earn = LIFE.earn, count = LIFE.count, best = LIFE.best,
+	toast = UI.toast, notify = notify, get = getR, set = setR, give = function(c) giveMoney(c) end, earn = function(n) LIFE.earn(n * (1 + TOGETHER.perk("race"))) end, count = LIFE.count, best = LIFE.best,
 	sound = function(s) try(SoundPlay2D, s) end, on = function() return S.drift_points end, close = function() closeMenu() end,
 	busy = function()
 		if not BM.free() or BM.busy then notify("Not right now") return true end

@@ -66,8 +66,11 @@ for n, p in ipairs(SOCIAL.PEOPLE) do
 		}
 		if who[6] then
 			local e = {label = "Ask to go steady", run = function() SOCIAL.askSteady(who) end, side = bar,
-				desc = "Needs 70 % friendship. You get 10 % more XP and more invitations. One person at a time."}
-			if SOCIAL.steady(who) then e.label, e.desc = "Break up", "You stay friends, but it will hurt a bit." end
+				desc = "Needs 70 % friendship. Always on your side, more to do together, 10 % more XP. " .. who[2] .. ": " .. TOGETHER.about(who)}
+			if SOCIAL.steady(who) then
+				e.label, e.desc = "Break up", "You stay friends, but it will hurt a bit."
+				table.insert(items, 1, {label = "Together  >", run = function() push("together") end, side = bar, desc = "Things for the two of you: stay together, a day out, a race, homework, the fight club as a team."})
+			end
 			table.insert(items, e)
 		end
 		return items
@@ -92,6 +95,14 @@ for n, p in ipairs(SOCIAL.PEOPLE) do
 		return items
 	end}
 end
+
+P.together = {title = "TOGETHER", items = function()
+	local p, items = SOCIAL.env.partner(), {}
+	if not p then return {info("You aren't going steady with anybody", function() return "" end)} end
+	if SOCIAL.out() then table.insert(items, {label = "Say goodbye to " .. SOCIAL.out().p[2], run = SOCIAL.cancel}) end
+	for _, t in ipairs(TOGETHER.items(p)) do table.insert(items, {label = t[1], run = t[2], value = t[3], desc = t[4]}) end
+	return items
+end}
 
 -- ============================================================ activities
 local function challengeSide()
@@ -198,6 +209,7 @@ P.controls = {title = "FIGHTER CONTROLS", items = function()
 	row("Rage", gu .. " + " .. tr, "With a quarter of his health left Jimmy hits harder, and one super is free.")
 	row("Substitution", gu .. " just too late", "Right after a blow lands Jimmy changes places with them and stands behind them, unhurt. Four times; one comes back every seven seconds. Not in missions.")
 	row("Charge power", gu .. " + " .. b("up"), "Hold both: the meter fills, but there is no guard.")
+	row("Team-up", gu .. " + D-pad Down", "With whoever you go steady with next to you: both of you at once. Every 25 seconds. Arrow down on the keyboard.")
 	row("Three ways to end", "Stick + third " .. sq, "Forward sends them flying, back launches them, sideways stuns them.")
 	row("Dash in", "Forward twice", "Runs up to them, also from farther away.")
 	row("Dodge back", "Back twice", "Nothing hits Jimmy at the start of it.")
@@ -210,8 +222,9 @@ P.train = {title = "COMBO PRACTICE", items = function()
 	local items = {}
 	if TRAIN.on() then table.insert(items, {label = "Leave the practice", run = TRAIN.stop, desc = "Back to where you came from."}) end
 	table.insert(items, {label = "Free practice", run = function() TRAIN.start(0) end, desc = "No list, just an opponent who can take anything. The auto combo works here too."})
+	table.insert(items, {label = "Mokujin", run = TRAIN.mokujin, value = function() return MOKUJIN.on() and MOKUJIN.who() or "" end, desc = "An opponent who fights back, with the moves of another fighter every round."})
 	table.insert(items, {label = "Opponent", value = function() return TRAIN.behave end, adjust = true, run = function(d) TRAIN.behave = BM.cycle(TRAIN.BEHAVE, TRAIN.behave, d) end,
-		desc = "Stands still, or fights back."})
+		desc = "Stands still, fights back, or Mokujin: fights like somebody else every round."})
 	table.insert(items, link("Fighting style", "fight"))
 	for n, t in ipairs(TRAIN.list()) do
 		local i, tr = n, t

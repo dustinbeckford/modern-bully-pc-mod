@@ -32,7 +32,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Have it brought to you, get a waypoint to it, or sell it. You start with four spaces and can rent up to twelve.
 - **Friends:** 16 people from the school and the town, each with a friendship level.
   - Write to them, give presents (everybody has a favourite), or hang out together somewhere. They also invite you by themselves.
-  - Friends fight at your side when you ask. If somebody likes you a lot, you can go steady, which brings extra XP. Hitting a friend costs friendship.
+  - Friends fight at your side when you ask. If somebody likes you a lot, you can go steady: extra XP, always on your side whatever the story does (story missions keep their own roles), and a page "Together" with a day out, races, homework, the fight club as a team and more. Hitting a friend costs friendship.
 - **Fight club:** ten ranks up to the champion, survival waves and fights for money, in the warehouse in Blue Skies. Start from the menu. Fists only, no prefects, and a lost fight never ends in the infirmary.
 - **Courier deliveries:** bring a package across town in time. Every delivery in a row pays more and leaves less time.
 - **Replay missions:** play any finished mission again. **Save your game first:** the mission runs for real in the game you are in.
@@ -54,7 +54,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Bare-handed and close to your target, tap **Square** (X on an Xbox controller) for a combo, or hold it for a heavy move. On someone lying down you get a ground attack.
   - **Lock-on:** tap the target button to stay on an opponent up to 25 metres away until you tap it again, or hold it ("Lock-on button" in the menu). Attacks from up to 7 metres away rush at them. A flick of the right stick goes to the next one on that side, a click of it (or Tab) to the next one round.
   - **One-press combo:** set Auto combo to "One press" and choose the combo under "Which combo".
-  - **Auto combo, combo guide and combo practice** are on the same menu page. In practice, D-pad Up (or the up arrow) shows you the combo.
+  - **Auto combo, combo guide and combo practice** are on the same menu page. In practice, D-pad Up (or the up arrow) shows you the combo. "Mokujin" fights back like another fighter every round.
   - Change the style in the menu. At the closet in the dorm, the menu opens right on that page.
   - It works in missions too (can be turned off), but not in lessons that wait for Jimmy's own moves.
   - The optional **Brawling Style** mod uses the same button. Use one or the other.
@@ -182,6 +182,7 @@ Hold the target button (L2) to lock on. Bare-handed, with any style except Jimmy
 - Jimmy locks on by himself when he hits somebody who is after him.
 - Heavy blows send people sliding, and a wall hurts them again. Some moves stun.
 - Enemies dodge what you repeat. "Smarter enemies": Off, Normal or Hard.
+- "Enemy levels": opponents get stronger with your level and by their group (nerds weaker, bullies a bit stronger, greasers stronger). You see the level while you aim at them. Off, Normal or Hard.
 - The camera from the side is used in the fight club. It can be always on, or off.
 - Paul Phoenix and King are new. The Tekken fighters have a 10-hit combo each, after a dash.
 

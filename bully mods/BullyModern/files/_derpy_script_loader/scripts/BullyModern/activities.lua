@@ -66,11 +66,16 @@ local function place()
 	try(PedSetWeapon, gPlayer, -1, 0)
 end
 -- one fight; true when he wins
-local function bout(title, foes)
+local function bout(title, foes, mate) -- mate = who fights on his side
 	place()
 	local okm, max = try(PedGetMaxHealth, gPlayer)
 	PlayerSetHealth(okm and max or 200)
 	try(PedSetMinHealth, gPlayer, 12)
+	if mate then
+		mate = pedAt(mate[3], RING.x - 0.5, RING.y + 1.8)
+		C.mate, STREET.partner = mate, mate
+		if mate then try(PedSetPedToTypeAttitude, mate, 13, 4) try(PedSetMinHealth, mate, 20) try(PedSetStationary, mate, true) end
+	end
 	C.foes = {}
 	for i, f in ipairs(foes) do
 		local p = pedAt(f[1], RING.x + 3.5, RING.y + (i - 1) * 1.6)
@@ -93,6 +98,7 @@ local function bout(title, foes)
 	say("FIGHT!", "", 900)
 	C.hold = nil
 	PlayerSetControl(1)
+	if mate then try(PedSetStationary, mate, false) end
 	for _, f in ipairs(C.foes) do try(PedSetStationary, f.ped, false) try(PedAttack, f.ped, gPlayer, 3) end
 	local start, push = GetTimer(), 0
 	C.fighting = true
@@ -113,7 +119,12 @@ local function bout(title, foes)
 		if now > push then
 			push = now + 2500
 			if (PlayerGetPunishmentPoints() or 0) > 0 then PlayerSetPunishmentPoints(0) end
-			for _, f in ipairs(C.foes) do if f.hp > 0 and not yes(PedIsInCombat, f.ped) then try(PedAttack, f.ped, gPlayer, 3) end end
+			for _, f in ipairs(C.foes) do
+				if f.hp > 0 then
+					if not yes(PedIsInCombat, f.ped) then try(PedAttack, f.ped, gPlayer, 3) end
+					if mate and not yes(PedIsInCombat, mate) then try(PedAttack, mate, f.ped, 3) end
+				end
+			end
 		end
 	end
 	C.fighting = nil
@@ -139,6 +150,8 @@ end
 local function leave()
 	for _, p in ipairs(C.crowd or {}) do remove(p) end
 	for _, f in ipairs(C.foes or {}) do remove(f.ped) end
+	remove(C.mate)
+	STREET.partner = nil
 	try(PedSetMinHealth, gPlayer, 0)
 	local okm, max = try(PedGetMaxHealth, gPlayer)
 	PlayerSetHealth(okm and max or 200)
@@ -190,6 +203,15 @@ function CLUB.ladder(i)
 			if i == table.getn(CLUB.LADDER) then UI.toast("FIGHT CLUB CHAMPION", "Nobody in Bullworth hits harder", "gold")
 			else UI.toast("New rank: " .. r.title, "Next: " .. CLUB.LADDER[i + 1].title, "gold") end
 		end
+	end)
+end
+function CLUB.team(p) -- together.lua: the two of them against three
+	run(function()
+		SOCIAL.today(p, "team")
+		local foes, at = {}, math.random(table.getn(EXTRAS))
+		for i = 1, 3 do local e = EXTRAS[math.mod(at + i * 3, table.getn(EXTRAS)) + 1] table.insert(foes, {e[1], e[2], 1}) end
+		local won = bout("Jimmy and " .. p[2], foes, p)
+		if won ~= nil then result(won, 1500, 120) end
 	end)
 end
 function CLUB.survival()
