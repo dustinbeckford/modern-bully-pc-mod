@@ -232,6 +232,113 @@ function SOCIAL.bringPerson(p) -- in a thread: the person walks up to him; retur
 		if ok and q and q ~= -1 and yes(PedIsValid, q) then return q, true end
 	end
 end
+local function partnerPed(p)
+	if T.visit and T.visit.p == p and yes(PedIsValid, T.visit.ped) then return T.visit.ped end
+	if T.out and T.out.p == p and yes(PedIsValid, T.out.ped) then return T.out.ped end
+	local x, y = PlayerGetPosXYZ()
+	return findPerson(p, x, y)
+end
+function SOCIAL.canKiss(p)
+	if not SOCIAL.dating(p) then return false end
+	local q = partnerPed(p)
+	if not q then return false end
+	local x, y = PlayerGetPosXYZ()
+	local px, py = PedGetPosXYZ(q)
+	return px and (px - x) * (px - x) + (py - y) * (py - y) <= 9
+end
+function SOCIAL.kiss(p)
+	if not SOCIAL.dating(p) then notify("You need to be dating first") return end
+	if T.kiss then notify("Give it a moment") return end
+	local q = partnerPed(p)
+	if not q then notify(p[2] .. " needs to be nearby") return end
+	local x, y = PlayerGetPosXYZ()
+	local px, py = PedGetPosXYZ(q)
+	if not px or (px - x) * (px - x) + (py - y) * (py - y) > 9 then notify("Move closer first") return end
+	if BM.busy or yes(MissionActive) or yes(PlayerIsInAnyVehicle) then notify("Not right now") return end
+	closeMenu()
+	T.kiss = true
+	CreateThread(function()
+		try(PedSetStationary, q, false)
+		try(PedStop, q)
+		try(PedClearObjectives, q)
+		try(PedFaceObject, gPlayer, q, 2, 1)
+		try(PedFaceObject, q, gPlayer, 3, 1)
+		try(PedLockTarget, q, gPlayer, 3)
+		try(PedLockTarget, gPlayer, q, 3)
+		try(PedSetEmotionTowardsPed, q, gPlayer, 8)
+		Wait(500)
+		local node = "/Global/Player/Social_Actions/MakeOut/Makeout/GrappleAttempt"
+		local kiss = node .. "/Kisses"
+		try(PedSetActionNode, gPlayer, node, "Act/Player.act")
+		local started = false
+		for i = 1, 150 do
+			if yes(PedIsPlaying, gPlayer, kiss, true) then started = true break end
+			Wait(20)
+		end
+		if started then
+			for i = 1, 500 do
+				if not yes(PedIsPlaying, gPlayer, kiss, true) and not yes(PedIsPlaying, q, kiss, true) then break end
+				Wait(20)
+			end
+			change(p, 5)
+			LIFE.count("kisses")
+			LIFE.earn(25)
+			UI.toast(p[2], "That was nice.", "gold")
+		else notify(p[2] .. " isn't ready for that right now") end
+		try(PedLockTarget, gPlayer, -1, 3)
+		try(PedLockTarget, q, -1, 3)
+		if not T.out and not T.visit and yes(PedIsValid, q) then try(PedMakeAmbient, q) try(PedWander, q, 0) end
+		T.kiss = nil
+	end)
+end
+function SOCIAL.holding() return T.holding end
+function SOCIAL.stopHolding()
+	local h = T.holding
+	if not h then return end
+	T.holding = nil
+	if yes(PedIsValid, h.ped) then
+		if T.out or T.visit then try(PedRecruitAlly, gPlayer, h.ped)
+		else
+			try(PedDismissAlly, gPlayer, h.ped)
+			try(PedClearObjectives, h.ped)
+			try(PedMakeAmbient, h.ped)
+		end
+	end
+	STREET.guest(T.out and T.out.ped or T.visit and T.visit.ped or nil)
+	if T.loveLoaded then try(UnLoadAnimationGroup, "NPC_Love") T.loveLoaded = nil end
+end
+function SOCIAL.holdHands(p)
+	if T.holding and T.holding.p == p then SOCIAL.stopHolding() return end
+	if not SOCIAL.dating(p) then notify("You need to be dating first") return end
+	local q = partnerPed(p)
+	if not q then notify(p[2] .. " needs to be nearby") return end
+	local x, y = PlayerGetPosXYZ()
+	local px, py = PedGetPosXYZ(q)
+	if not px or (px - x) * (px - x) + (py - y) * (py - y) > 16 then notify("Move closer first") return end
+	if BM.busy or yes(MissionActive) or yes(PlayerIsInAnyVehicle) then notify("Not right now") return end
+	if T.holding then SOCIAL.stopHolding() end
+	local ok = try(LoadAnimationGroup, "NPC_Love")
+	T.loveLoaded = ok
+	try(PedStop, q)
+	try(PedClearObjectives, q)
+	try(PedFaceObjectNow, gPlayer, q, 2)
+	try(PedFaceObjectNow, q, gPlayer, 2)
+	try(PedRecruitAlly, gPlayer, q, true)
+	T.holding = {p = p, ped = q}
+	STREET.guest(q)
+	UI.toast(p[2], "You take " .. p[2] .. "'s hand.", "phone")
+end
+local function runHolding()
+	local h = T.holding
+	if not h then return end
+	if not yes(PedIsValid, h.ped) or yes(PedIsDead, h.ped) or yes(MissionActive) or yes(PlayerIsInAnyVehicle) then SOCIAL.stopHolding() return end
+	local x, y = PlayerGetPosXYZ()
+	local px, py = PedGetPosXYZ(h.ped)
+	if px and (px - x) * (px - x) + (py - y) * (py - y) > 36 and GetTimer() > (h.push or 0) then
+		h.push = GetTimer() + 2500
+		try(PedMoveToObject, h.ped, gPlayer, 1, 1)
+	end
+end
 local function canMeet()
 	if not BM.free() or AreaGetVisible() ~= 0 then notify("Only outdoors, when nothing else is going on") return false end
 	if T.out then notify("You're already out with " .. T.out.p[2]) return false end
@@ -445,6 +552,7 @@ function SOCIAL.update(now)
 	runOuting(now)
 	runRide(now)
 	runVisit()
+	runHolding()
 	invites(now)
 	quarrels(now)
 end
