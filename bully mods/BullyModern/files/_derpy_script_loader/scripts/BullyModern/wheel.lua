@@ -69,6 +69,7 @@ local function close(take)
 	if not gMenuOpen and not PHOTO.on() then PlayerSetControl(1) end
 	if id then equip(id) try(SoundPlay2D, "ButtonUp") end
 end
+local function key(k) return BM.is(IsKeyPressed, k) and true or false end
 local function stick(id) return num(GetStickValue, id, 0) or 0 end -- left and up are positive
 function WHEEL.update(now, can)
 	can = can and S.wheel
@@ -81,7 +82,7 @@ function WHEEL.update(now, can)
 	if not can then W.t = nil return end
 	if not W.open and (not W.noted or now - W.noted > 500) then W.noted = now note() end
 	if hold then
-		if not W.t or now < W.t then W.t, W.circle = now, BM.down(CIRCLE) or BM.down(L1) or BM.down(R1) end
+		if not W.t or now < W.t then W.t, W.circle = now, BM.down(CIRCLE) or BM.down(L1) or BM.down(R1) or key("Q") or key("E") end
 		if not W.open and now - W.t > OPEN_MS then
 			W.have = owned()
 			W.at = slotOf(weapon())
@@ -121,7 +122,7 @@ function WHEEL.update(now, can)
 	if cr and not W.cross then close(true) W.t, W.wait = nil, true return end
 	W.cross = cr
 	-- through the weapons of one slot: Circle or R1 forward, L1 back
-	local fw, bk = BM.down(CIRCLE) or BM.down(R1), BM.down(L1)
+	local fw, bk = BM.down(CIRCLE) or BM.down(R1) or key("E"), BM.down(L1) or key("Q") -- Q and E as well: on the keyboard L1 and R1 are not on them
 	local c = fw or bk
 	if c and not W.circle then
 		local n, i = table.getn(W.have[W.at]), math.min(W.pick[W.at] or 1, table.getn(W.have[W.at]))
