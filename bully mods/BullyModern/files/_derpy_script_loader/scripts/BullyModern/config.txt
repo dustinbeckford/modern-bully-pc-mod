@@ -66,6 +66,7 @@ wp_hud true                  # one line of directions under the map
 wp_minimap Auto              # street map at the bottom left: Auto (when there is somewhere to go) / Always / Off
 wp_units Metres              # Metres / Feet
 wp_objectives true           # guide you to the current mission's marker automatically
+wp_free true                 # outside missions: show the next mission that can be started, and the way to it
 wp_explain When new          # plain-language explanation of objectives: When new / Always / Off
 
 [VEHICLES]

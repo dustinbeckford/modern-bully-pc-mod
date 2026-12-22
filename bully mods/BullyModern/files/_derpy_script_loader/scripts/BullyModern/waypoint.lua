@@ -453,9 +453,42 @@ local function explain(o)
 	return nil
 end
 
+-- outside missions: the nearest mission that can be started now (WP.free), or why there is none. Works on any save: it asks
+-- the game what is open, instead of waiting for the markers the game put out before the mod was running.
+local function from(area, x, y, z) -- where that is, seen from outdoors
+	if area == 0 then return x, y end
+	local a = AREAS[area]
+	if a and a[2] then return a[2][1], a[2][2] end
+end
+local function freeObjective()
+	WP.free = nil
+	if not S.wp_free then return nil end
+	local px, py, pz = PlayerGetPosXYZ()
+	local here = AreaGetVisible()
+	if here ~= 0 then px, py = from(here, px, py, pz) end
+	local best, bd
+	for _, m in ipairs(WP.missions()) do
+		local x, y = from(m[2], m[3], m[4], m[5])
+		if x and px then
+			local d = (here == m[2] and here ~= 0) and 0 or sqrt((x - px) * (x - px) + (y - py) * (y - py))
+			if not bd or d < bd then best, bd = m, d end
+		end
+	end
+	if best then
+		WP.free = best
+		return "Between missions", "Next mission: " .. best[1], "Walk into its yellow marker to start it. The way there is shown; switch it off under Guidance options."
+	end
+	local ok, h, mi = try(ClockGet)
+	local t = ok and h and h + (mi or 0) / 60 or 12
+	if t >= 9 and t < 11.5 or t >= 13 and t < 15.5 then
+		return "Between missions", "Class time: no mission can start now", "Go to class, or try again after class (11:30 AM and 3:30 PM)."
+	end
+	return "Between missions", "No mission can start right now", "Some only open at certain hours, others after the one before. Sleeping in your bed moves the clock on."
+end
+
 -- title, objective, explanation (any may be nil)
 function WP.objective()
-	if not WP.mission then return nil end
+	if not WP.mission then return freeObjective() end
 	local ok, title = try(MissionGetCurrentName)
 	if not ok or type(title) ~= "string" then title = nil end
 	if title then title = plainText(lookup(title .. "_TITLE") or title) end
@@ -488,6 +521,12 @@ local function headingTo(dx, dy) return atan2(-dx, dy) end
 -- what we're guiding to right now
 local function currentTarget()
 	if WP.user then return WP.user end
+	if S.wp_objectives and not WP.mission and WP.free then -- between missions: the next one
+		local m = WP.free
+		WP.ft = WP.ft or {name = "Mission", auto = true}
+		WP.ft.name, WP.ft.x, WP.ft.y, WP.ft.z, WP.ft.area = m[1], m[3], m[4], m[5], m[2]
+		return WP.ft
+	end
 	if S.wp_objectives and WP.mission then
 		local x, y, z = missionTarget()
 		if x then
@@ -574,6 +613,7 @@ end
 
 function WP.update(now)
 	watchMission(now)
+	if not WP.mission then freeObjective() else WP.free = nil end -- also with the explanations switched off
 	updateBlip()
 	local px, py, pz = PlayerGetPosXYZ()
 	local t = currentTarget()
@@ -902,6 +942,7 @@ local function drawObjective(now)
 		age = 0
 	end
 	local full = S.wp_explain == "Always" or age < 16000
+	if not WP.mission and not full then return end -- between missions only for a while, when it changes
 	local x, y = 0.02, 0.15
 	local lines = WP.wrap(obj, 40)
 	local tips = {}

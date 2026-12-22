@@ -116,6 +116,7 @@ DEFAULTS = {
 	wp_minimap = cfgStr("wp_minimap", "Auto"),       -- Auto (with somewhere to go) / Always / Off
 	wp_units = cfgStr("wp_units", "Metres"),         -- Metres / Feet
 	wp_objectives = cfgBool("wp_objectives", true),  -- guide to the current mission's marker
+	wp_free = cfgBool("wp_free", true),              -- outside missions: the next mission that can be started, and the way there
 	-- street life, speedometer and car tuning (street.lua)
 	st_talk = cfgBool("st_talk", true),
 	st_key = cfgStr("st_key", "B"),
@@ -1395,6 +1396,7 @@ PAGES.wpoptions = {title = "GUIDANCE OPTIONS", items = function()
 		toggleItem("Directions", "wp_hud"),
 		cycleItem("GPS minimap", "wp_minimap", {"Auto", "Always", "Off"}, function(v) return v end),
 		toggleItem("Guide to objectives", "wp_objectives"),
+		toggleItem("Next mission outside missions", "wp_free"),
 		cycleItem("Explain objectives", "wp_explain", {"When new", "Always", "Off"}, function(v) return v end),
 		cycleItem("Distances", "wp_units", {"Metres", "Feet"}, function(v) return v end),
 	}
@@ -1402,7 +1404,7 @@ end}
 PAGES.objective = {title = "OBJECTIVE", items = function()
 	local items = {}
 	local title, obj, tip = WP.objective()
-	if title then table.insert(items, info("Mission: " .. title)) end
+	if title then table.insert(items, info(WP.mission and "Mission: " .. title or title)) end
 	if obj then
 		for _, l in ipairs(WP.wrap(obj, 40)) do table.insert(items, {label = l}) end
 		for _, l in ipairs(WP.wrap(tip or "Follow the marker on your map.", 40)) do table.insert(items, info(l)) end
@@ -1410,8 +1412,8 @@ PAGES.objective = {title = "OBJECTIVE", items = function()
 		table.insert(items, info("No instruction at the moment"))
 	else
 		table.insert(items, info("No mission is running"))
-		table.insert(items, link("Find a mission", "wpmissions"))
 	end
+	if not WP.mission then table.insert(items, link("Available missions", "wpmissions")) end
 	if WP.user and WP.mission then
 		table.insert(items, {label = "Guide me to the objective", run = function()
 			WP.clear(true)
