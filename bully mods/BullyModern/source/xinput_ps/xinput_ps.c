@@ -589,7 +589,15 @@ static void note_activity(DWORD user, const XINPUT_STATE *st, const char *src)
 	g_lastButtons[user] = b ? b : (WORD)(moving ? 1 : 0);
 }
 
+static volatile WORD g_padButtons; /* slot 0, as the game last read it */
+static DWORD get_state_inner(PFN_GetState real, DWORD user, XINPUT_STATE *st, int ex);
 static DWORD get_state(PFN_GetState real, DWORD user, XINPUT_STATE *st, int ex)
+{
+	DWORD r = get_state_inner(real, user, st, ex);
+	if (user == 0) g_padButtons = r == ERROR_SUCCESS ? st->Gamepad.wButtons : 0;
+	return r;
+}
+static DWORD get_state_inner(PFN_GetState real, DWORD user, XINPUT_STATE *st, int ex)
 {
 	SonyPad *p;
 	int r;
@@ -799,6 +807,9 @@ static void bully_iat_guard(void)
 #define TUNE_TABLE (0x00C2DED0u + 0x14u)
 #include "tune.h"
 static int g_tune[6] = {0, 100, 100, 100, 100, 100}, g_weight;
+static char g_fixes[2048];
+static int g_fixesDirty, g_tableReady;
+static volatile LONG g_horn = 1; /* L3 / H honks in a car */
 static void tune_read(const char *path)
 {
 	static const char *key[6] = {"row", "top", "power", "grip", "brakes", "steer"};
@@ -810,15 +821,99 @@ static void tune_read(const char *path)
 			v[0], v[1], v[2], v[3], v[4], v[5], tune_set(v[0], v[1], v[2], v[3], v[4], v[5]) ? "done" : "table not recognised");
 	memcpy(g_tune, v, sizeof(v));
 	g_weight = GetPrivateProfileIntA("car", "weight", 0, path);
+	InterlockedExchange(&g_horn, GetPrivateProfileIntA("car", "horn", 1, path));
+	GetPrivateProfileStringA("car", "fixes", "", g_fixes, sizeof(g_fixes), path);
+	g_fixesDirty = 1;
+}
+/* after the weights, so that a percent is of the weight the car really has */
+static void fixes_apply(void)
+{
+	static char last[sizeof(g_fixes)];
+	int n;
+	if (!g_fixesDirty || !g_tableReady) return;
+	g_fixesDirty = 0;
+	if (!lstrcmpA(last, g_fixes)) return;
+	lstrcpyA(last, g_fixes);
+	n = tune_fixes(g_fixes);
+	plog("car handling: %d numbers set", n);
 }
 /* as soon as the game has filled the table, long before the first car */
 static void tune_weights(void)
 {
 	static int done, seen;
-	if (done || !g_weight || !tune_row(61) || !tune_row(65)) return;
+	if (done || !tune_row(61) || !tune_row(65)) return;
 	if (++seen < 2) return; /* not while the game is still reading the file */
-	if (tune_weight(61, 300) && tune_weight(65, 400)) plog("car weights: sedans and police car set");
-	done = 1;
+	if (g_weight && tune_weight(61, 300) && tune_weight(65, 400)) plog("car weights: sedans and police car set");
+	done = g_tableReady = 1;
+}
+
+/* ---------------------------------------------------------------- horn
+ * Cars in Bully have a horn only for the people who drive them: the game honks with the car's own function
+ * (entry 55 of its table; the same one its drivers use), which picks the horn of the model. Pressing L3 or H
+ * in a car does the same for Jimmy. It runs inside the game's own pad reading, so on the game's thread. */
+#define BULLY_PLAYER 0x00C1AEA8u   /* the player's ped */
+#define PED_CAR 0x1554u            /* the vehicle a ped sits in */
+#define CAR_TABLE 0x00905D04u      /* cars (not bikes, boats or the go-kart's own kind) */
+static int horn_readable(const void *p, SIZE_T n)
+{
+	MEMORY_BASIC_INFORMATION mbi;
+	if (!p || !VirtualQuery(p, &mbi, sizeof mbi) || mbi.State != MEM_COMMIT) return 0;
+	if (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) return 0;
+	return (const BYTE *)p + n <= (const BYTE *)mbi.BaseAddress + mbi.RegionSize;
+}
+static int horn_held(void)
+{
+	static DWORD pid;
+	HWND fg;
+	DWORD wpid = 0;
+	if (g_padButtons & XINPUT_GAMEPAD_LEFT_THUMB) return 1;
+	if (!(GetAsyncKeyState('H') & 0x8000)) return 0;
+	if (!pid) pid = GetCurrentProcessId();
+	fg = GetForegroundWindow();
+	if (fg) GetWindowThreadProcessId(fg, &wpid);
+	return wpid == pid;
+}
+/* Entry 12 of the cars' table is their update, once a frame for every car; it now passes by horn_frame first. */
+#define CAR_UPDATE 12
+static DWORD horn_orig;
+static void __cdecl horn_frame(BYTE *car)
+{
+	static DWORD next;
+	static int was, logged;
+	BYTE *ped;
+	if (!g_horn) return;
+	ped = *(BYTE **)BULLY_PLAYER;
+	if (!ped || *(BYTE **)(ped + PED_CAR) != car) return;
+	if (!horn_held()) { was = 0; return; }
+	if (was && (LONG)(GetTickCount() - next) < 0) return;
+	was = 1;
+	next = GetTickCount() + 550; /* held: once more each time the last one is about done */
+	((void (__fastcall *)(void *, void *))((DWORD *)CAR_TABLE)[55])(car, 0);
+	if (logged < 3) { logged++; plog("horn: honked"); }
+}
+static __declspec(naked) void horn_update(void)
+{
+	__asm {
+		pushfd
+		pushad
+		push ecx
+		call horn_frame
+		add esp, 4
+		popad
+		popfd
+		jmp dword ptr [horn_orig]
+	}
+}
+/* only where the table is exactly the one this build has */
+static void horn_install(void)
+{
+	DWORD *t = (DWORD *)CAR_TABLE, old;
+	if (!horn_readable(t, 60 * 4) || t[55] != 0x004A9D60u || t[CAR_UPDATE] != 0x004AE430u) { plog("horn: car table differs - no horn"); return; }
+	horn_orig = t[CAR_UPDATE];
+	if (!VirtualProtect(&t[CAR_UPDATE], 4, PAGE_READWRITE, &old)) return;
+	t[CAR_UPDATE] = (DWORD)horn_update;
+	VirtualProtect(&t[CAR_UPDATE], 4, old, &old);
+	plog("horn: ready (L3 or H in a car)");
 }
 
 /* ---------------------------------------------------------------- settings file */
@@ -980,7 +1075,7 @@ static void bully_hotplug_loop(void)
 	}
 	while (g_running || !g_started) {
 		void *di = *(void * volatile *)(BULLY_DI_OWNER + 0x24);
-		{ static DWORD lg; if (GetTickCount() - lg > 1000) { lg = GetTickCount(); bully_iat_guard(); settings_poll(); tune_weights(); } }
+		{ static DWORD lg; if (GetTickCount() - lg > 1000) { lg = GetTickCount(); bully_iat_guard(); settings_poll(); tune_weights(); fixes_apply(); } }
 		if (!di) { diSeen = 0; Sleep(250); continue; }
 		if (!diSeen) diSeen = GetTickCount();
 		/* give the game's own startup enumeration time to finish first */
@@ -1029,6 +1124,7 @@ static DWORD WINAPI bully_xinput_thread(LPVOID arg)
 				VirtualProtect(p, 5, old, &old);
 				FlushInstructionCache(GetCurrentProcess(), p, 5);
 				plog("Bully build recognised - PS controllers will be treated as XInput pads (after %d ms)", tries);
+				horn_install();
 				bully_hotplug_loop();
 			} else {
 				plog("Bully build recognised but the patch could not be applied (error %lu)", GetLastError());

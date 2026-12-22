@@ -129,6 +129,8 @@ DEFAULTS = {
 	st_people = cfgBool("st_people", true),
 	st_crash = cfgBool("st_crash", true),
 	st_weight = cfgBool("st_weight", true),
+	st_horn = cfgBool("st_horn", true),
+	st_handling = cfgPick("st_handling", "Modern", {"Modern", "Classic"}),
 	st_speedo = cfgStr("st_speedo", "km/h"),      -- km/h / mph / Off
 	t_top = cfgNum("t_top", 1),
 	t_acc = cfgNum("t_acc", 1),
@@ -1524,8 +1526,8 @@ function writePadFile()
 	WriteFile(f, string.format("[pad]\nvibration=%d\nlight_r=%d\nlight_g=%d\nlight_b=%d\nbrightness=%d\nswap_sticks=%d\nswap_cross_circle=%d\nicons=%s\n",
 		S.pad_vibration, r, g, b, S.pad_brightness, S.pad_swap_sticks and 1 or 0, S.pad_swap_confirm and 1 or 0,
 		S.button_icons == "Xbox" and "xbox" or "ps"))
-	WriteFile(f, string.format("[car]\nrow=%d\ntop=%d\npower=%d\ngrip=%d\nbrakes=%d\nsteer=%d\nweight=%d\n",
-		gTune.row, gTune[1], gTune[2], gTune[3], gTune[4], gTune[5], S.st_weight and 1 or 0))
+	WriteFile(f, string.format("[car]\nrow=%d\ntop=%d\npower=%d\ngrip=%d\nbrakes=%d\nsteer=%d\nweight=%d\nhorn=%d\nfixes=%s\n",
+		gTune.row, gTune[1], gTune[2], gTune[3], gTune[4], gTune[5], S.st_weight and 1 or 0, S.st_horn and 1 or 0, STREET.fixes()))
 	CloseFile(f)
 	return true
 end
@@ -1750,6 +1752,8 @@ PAGES.vehicles = {title = "VEHICLES", items = function()
 		cycleItem("Speedometer", "st_speedo", STREET.UNITS, tostring),
 		toggleItem("Crashes hurt", "st_crash"),
 		toggleItem("Real car weight (restart)", "st_weight", function() writePadFile() end),
+		cycleItem("Handling", "st_handling", STREET.HANDLING, tostring, function() writePadFile() end),
+		toggleItem("Horn (L3 or H)", "st_horn", function() writePadFile() end),
 		{label = "Drive nearest vehicle", run = function() driveNearest() closeMenu() end},
 		toggleItem("Triangle takes any car", "tri_cars"),
 		toggleItem("Get-in animation", "car_anim"),

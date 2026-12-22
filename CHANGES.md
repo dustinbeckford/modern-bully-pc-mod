@@ -15,6 +15,8 @@
 - **The objective box works on every save now, also between missions:** it shows the next mission that can be started and leads you to its marker, or says why none can start right now (class time, or missions that only open at certain hours). Before, it only had something to show while a mission ran, so on an old save loaded between missions it stayed empty. Switch: "Next mission outside missions" under Guidance options.
 - **The game's round radar stays away indoors too** with the modern HUD (it covered the clock and the money in the dorm). In missions and with the street map switched off it is the game's again.
 - **Fixed, a crash after many new moves in one session:** the game keeps at most 50 action files on a character. Every imported fighter now uses one file for all his moves.
+- **Modern car handling** (Vehicles: "Handling", Modern or Classic): sedans, the taxi, the limo, the police SUV and the trucks get the weight to turn of a real car and brakes with more of the work at the front. A flick of the stick or a hard stop no longer spins them round, and a slide is harder to start. Classic is the game's own handling.
+- **A horn for cars:** click the left stick (L3), or press H on the keyboard, to honk the car's own horn, the one its drivers use. Hold it to keep honking. Switch: "Horn (L3 or H)" under Vehicles.
 
 Tested against a mock of the game only, not yet in the real game.
 

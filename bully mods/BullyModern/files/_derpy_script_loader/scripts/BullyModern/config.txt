@@ -88,6 +88,8 @@ st_smart Smart               # prefects and police: Off / Smart / Hard
 st_people true               # students help their friends, defend themselves better and run when badly beaten
 st_speedo km/h               # speedometer: km/h / mph / Off
 st_crash true                # crashes hurt, and people you drive into fall over
+st_horn true                 # in a car, L3 (left stick click) or H honks the car's own horn
+st_handling Modern           # Modern: cars turn and brake like heavy cars; Classic: the game's own handling
 st_weight true               # sedans and the police SUV weigh what cars weigh (their own 400 kg is less than a moped's); after a restart
 t_top 1                      # tuning of whatever you drive, 1 = as it is: top speed
 t_acc 1                      # engine

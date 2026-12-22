@@ -150,7 +150,8 @@ P.o_cars = {title = "VEHICLES", items = function()
 		toggle("Triangle takes any car", "tri_cars"), toggle("Get-in animation", "car_anim"), toggle("People can drag you out", "car_drag"), toggle("Friends ride along", "st_ride"),
 		cycle("Car power", "car_power", {1, 1.5, 2, 3}, function(v) return "x" .. v end),
 		cycle("Speedometer", "st_speedo", STREET.UNITS, tostring), toggle("Drift points", "drift_points"),
-		toggle("Crashes hurt", "st_crash"), toggle("Real car weight (restart)", "st_weight", writePadFile), link("Tuning and paint", "tuning"),
+		toggle("Crashes hurt", "st_crash"), toggle("Real car weight (restart)", "st_weight", writePadFile),
+		cycle("Handling", "st_handling", STREET.HANDLING, tostring, writePadFile), toggle("Horn (L3 or H)", "st_horn", writePadFile), link("Tuning and paint", "tuning"),
 	}
 end}
 P.o_people = {title = "PEOPLE AND PHONE", items = function()
@@ -261,6 +262,8 @@ for k, d in pairs({
 	["Bribe and recruit (hold Up)"] = "Next to a prefect, police officer or student. On the keyboard it is the key from Keyboard keys.",
 	["Directions"] = "The next turn, written under the small map.",
 	["Guide to objectives"] = "Shows the way to the marker of the mission by itself.",
+	["Horn (L3 or H)"] = "In a car, click the left stick or press H to honk. It is the car's own horn, the one its drivers use.",
+	["Handling"] = "Modern: cars have the weight to turn and the brakes of a road car, so they no longer spin on a flick or a hard stop. Classic: the game's own.",
 	["Next mission outside missions"] = "Between missions: which one can be started now and the way to its marker, or why none can.",
 	["Explain objectives"] = "Says in plain words what a mission wants from you.",
 	["Distances"] = "Metres or feet.",
