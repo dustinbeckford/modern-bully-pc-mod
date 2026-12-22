@@ -91,6 +91,18 @@ try {
     Write-Host "Map picture skipped ($($_.Exception.Message)). The map shows the roads only." -ForegroundColor Yellow
 }
 
+# 1d. the rooms downstairs in the boys' dorm (built from YOUR game files; loaded by Bully Modloader)
+if (Get-ChildItem $GameDir -Filter 'modloader*.asi') {
+    try {
+        & (Join-Path $here "build_dorm.ps1") -Game $GameDir | Out-Null
+        Write-Host "Dorm rooms opened."
+    } catch {
+        Write-Host "Dorm rooms skipped ($($_.Exception.Message))." -ForegroundColor Yellow
+    }
+} else {
+    Write-Host "Dorm rooms skipped: they need Bully Modloader (modloader_bully.asi)." -ForegroundColor Yellow
+}
+
 # 2. PlayStation button icons (built from YOUR game files; originals kept as .xbox)
 $icons = @(@{ f = "TXD\HUDElems.nft"; p = "icons\HUDElems.bmpatch" }, @{ f = "Graphics\UISkinFull.dds"; p = "icons\UISkinFull.bmpatch" })
 $iconsOk = $true

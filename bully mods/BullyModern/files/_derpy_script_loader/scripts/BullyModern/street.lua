@@ -704,7 +704,8 @@ end
 
 -- ============================================================ the boys' dorm: the doors of the rooms downstairs
 -- The game keeps them shut for Jimmy and sends students through them. They are unlocked and opened every time he comes in.
--- Should there be no floor behind one of them, he is put back to where he stood last.
+-- The rooms behind them get floors, walls and furniture from build_dorm.ps1 (with Bully Modloader). Without that there is
+-- no floor behind a door, and he is put back to where he stood last.
 local DORM, ROOMS = 14, {1, 2, 4, 5, 6, 7, 8}
 local W = {}
 local function runDorm(now)

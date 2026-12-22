@@ -22,6 +22,7 @@ foreach ($f in "xinput1_3.dll", "xinput_ps.log", "button_icons.current", "bully_
     Remove-Item (Join-Path $GameDir $f) -ErrorAction SilentlyContinue
 }
 Remove-Item (Join-Path $GameDir "_derpy_script_loader\scripts\BullyModern") -Recurse -ErrorAction SilentlyContinue
+& (Join-Path $here "build_dorm.ps1") -Game $GameDir -Remove
 $cs = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Bully Scholarship Edition\ControllerSettings"
 if (Test-Path "$cs.bullymodern.bak") { Copy-Item "$cs.bullymodern.bak" $cs -Force; Remove-Item "$cs.bullymodern.bak" }
 Write-Host "BullyModern removed. (dxvk.conf was left in place; delete it too if you remove DXVK.)" -ForegroundColor Green

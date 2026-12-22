@@ -1,5 +1,6 @@
 ## Next version (not released yet)
 
+- **The rooms downstairs in the boys' dorm are open:** all seven, furnished, with floors, walls and solid beds, wardrobes and desks. The rooms were in the game already, but nothing held Jimmy up in them, each door ended in a closed pocket, and the dorm sent him back to his bed. The installer builds the changes from your own game files; they need **Bully Modloader** (`modloader_bully.asi`). "Dorm rooms open" in the settings. Who lives behind the doors comes next.
 - **Many more options in the pause menu** ("Modern Settings": pause, then F7 or hold D-pad Down): difficulty in four steps or part by part, how hard Jimmy and the others hit, weather, the hour, the length of a day, size and parts of the HUD or none at all, menu look, keyboard keys, vehicles, people and phone, and a reset of everything.
 - **New fighting style: Rock Lee**, after Naruto Storm Generations. A nine-hit combo with three ways on after the fourth blow, six hits in the air, dash kicks, Leaf Whirlwind, Primary Lotus, and the gates as his super.
 - **Captain Falcon and Mario rebuilt after Smash Bros. Melee:** its damage, its jabs, tilts and smash attacks, and their own attacks in a jump and in the air. New moves: Down Smash, Back Air and Up Smash for Falcon, Mario Tornado, Drill Kicks, Back Throw and up airs for Mario.
