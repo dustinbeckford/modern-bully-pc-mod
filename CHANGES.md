@@ -9,6 +9,8 @@
 - **Fixed:** after a launcher, the next press sometimes ignored the stick and did the plain heavy move.
 - **Weapon wheel fixed:** it keeps every weapon Jimmy has had, also the bats and planks the game drops when he takes something else, and hands them back. Cross (Left Alt), or letting go of the right stick over a slot, takes the weapon; Circle, L1 and R1 (Space, Q, E) go through the weapons in one slot. Weapons with ammo leave the wheel once they are used up.
 - **Rock Lee with his own movements:** his combo and its three branches, the dash kicks and the six hits in the air can play his animations from Naruto Storm Generations, if they have been converted from your own copy of that game. None come with the mod; without them he uses the moves above.
+- **Kazuya, Jin, Heihachi, Paul and King with their own movements:** 78 blows of their strings and their launchers can play their animations from Tekken 6, if they have been converted from your own copy of that game. None come with the mod; without them they use the moves above.
+- **Fixed, a crash after many new moves in one session:** the game keeps at most 50 action files on a character. Every imported fighter now uses one file for all his moves.
 
 Tested against a mock of the game only, not yet in the real game.
 
