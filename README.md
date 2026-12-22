@@ -27,7 +27,7 @@ A modernisation pack for **Bully: Scholarship Edition** (Steam, PC): native Play
   - Messages are kept as conversations. Friends, the courier office and the fight club write and call you: D-pad Up answers, D-pad Down ignores.
   - It goes away when somebody hits Jimmy. Settings in the phone: how often people call, or whether D-pad Up opens it at all.
 - **Modern HUD:** slim health and power bars, clock, money, weapon and ammo, stars for trouble, and the street map. It replaces the game's own outside missions. "HUD" under Settings: Modern, Classic or Hidden. Size, background and each part can be changed.
-- **Weapon wheel:** hold **D-pad Left** (left arrow), pick with the right stick or the mouse, Circle (Space) for the next weapon in a slot, let go to take it. A quick tap goes back to the weapon before.
+- **Weapon wheel:** hold **D-pad Left** (left arrow), pick with the right stick or the mouse, Circle, L1 or R1 (Space, Q, E) for the other weapons in a slot. Cross (Left Alt), letting go of the right stick, or letting go of D-pad Left takes it. A quick tap goes back to the weapon before. It keeps the bats and other melee weapons the game drops.
 - **Garage:** make any bike, scooter or car your own (get in, then Garage > Make this vehicle mine), or buy one.
   - It stays where you leave it, with its paint and its own tuning, and is there again after you save and load.
   - Have it brought to you, get a waypoint to it, or sell it. You start with four spaces and can rent up to twelve.

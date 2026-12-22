@@ -7,6 +7,8 @@
 - **The phone works indoors too:** in the school, the dorm, the hideouts and the shops. Not in missions, classes and minigames, or while you shop or try on clothes, because the game needs the D-pad there. Others still only call you outdoors.
 - **Fixed, the game's round clock under the health and power bars:** it came back after loading a save and after every knockout, because the game then forgets that the clock is switched off. The mod checks it all the time now.
 - **Fixed:** after a launcher, the next press sometimes ignored the stick and did the plain heavy move.
+- **Weapon wheel fixed:** it keeps every weapon Jimmy has had, also the bats and planks the game drops when he takes something else, and hands them back. Cross (Left Alt), or letting go of the right stick over a slot, takes the weapon; Circle, L1 and R1 (Space, Q, E) go through the weapons in one slot. Weapons with ammo leave the wheel once they are used up.
+- **Rock Lee with his own movements:** his combo and its three branches, the dash kicks and the six hits in the air can play his animations from Naruto Storm Generations, if they have been converted from your own copy of that game. None come with the mod; without them he uses the moves above.
 
 Tested against a mock of the game only, not yet in the real game.
 

@@ -1,5 +1,8 @@
--- BULLY MODERN - the weapon wheel, as in GTA. Hold D-pad left (left arrow): the wheel; the right stick or the mouse picks a slot, Circle
--- goes through what is in it, letting go takes it. A quick tap goes back to the weapon before. Not while locked on (the D-pad belongs to the fight then).
+-- BULLY MODERN - the weapon wheel, as in GTA. Hold D-pad left (left arrow): the wheel; the right stick or the mouse picks a slot, Circle, L1 or R1
+-- go through what is in it. Cross, letting go of the right stick over a slot, or letting go of D-pad left takes it. A quick tap goes back to the
+-- weapon before. Not while locked on (the D-pad belongs to the fight then).
+-- The game lets Jimmy carry one bat, plank and so on at a time and drops it for any other weapon; the wheel keeps every weapon he has had
+-- (with the save) and hands it back when it is chosen. Weapons with ammo the game keeps itself; used up, they leave the wheel.
 WHEEL = {}
 local try, yes, num = BM.try, BM.yes, BM.num
 local GROUPS = {{"Unarmed", {-1}}, {"Slingshots", {303, 306}}, {"Spud guns", {305, 396}}, {"Rockets", {307}},
@@ -11,18 +14,37 @@ WHEEL.NAMES = {[-1] = "Fists", [303] = "Slingshot", [306] = "Super Sling", [305]
 	[326] = "Extinguisher", [321] = "Spray Can", [328] = "Camera", [320] = "Newspapers", [399] = "Bag of Poo", [300] = "Baseball Bat",
 	[357] = "Cricket Bat", [299] = "Yardstick", [323] = "Two-by-Four", [324] = "Sledgehammer", [342] = "Water Pipe", [404] = "Umbrella",
 	[409] = "Devil Fork", [410] = "Pinky Wand", [346] = "Dead Rat", [358] = "Banana", [372] = "Kick Me", [325] = "Band Ball", [437] = "Skateboard"}
-local LEFT, CIRCLE, OPEN_MS = 0, 8, 220
-local W = {pick = {}, mx = 0, my = 0}
+local LEFT, CROSS, CIRCLE, L1, R1, OPEN_MS = 0, 7, 8, 11, 13, 220
+local W = {pick = {}, mx = 0, my = 0, kept = {}}
 local function weapon() return num(PedGetWeapon, gPlayer) or -1 end
 local function ammo(g, id)
 	local n = AMMO[g] and num(PedGetAmmoCount, gPlayer, id)
 	if n and n > 0 then return tostring(math.floor(n)) end
 end
+local function kept() -- the weapons he has had, kept with the save when there is one
+	if type(gSave) == "table" then
+		if type(gSave.wheel_kept) ~= "table" then gSave.wheel_kept = W.kept end
+		W.kept = gSave.wheel_kept
+	end
+	return W.kept
+end
+local function counted(id) for g = 2, 6 do for _, w in ipairs(GROUPS[g][2]) do if w == id then return true end end end end
+local function note() -- what he holds now goes into the wheel's store, with its ammo
+	local id, k = weapon(), kept()
+	if id == -1 or not WHEEL.NAMES[id] then return end
+	local n = counted(id) and num(PedGetAmmoCount, gPlayer, id) or 1
+	if n and n > 0 then k[id] = math.floor(n) end
+end
 local function owned() -- what he has, slot by slot
-	local list = {}
+	local list, k = {}, kept()
 	for g, grp in ipairs(GROUPS) do
 		list[g] = {}
-		for _, id in ipairs(grp[2]) do if id == -1 or id == weapon() or yes(PlayerHasWeapon, id) then table.insert(list[g], id) end end
+		for _, id in ipairs(grp[2]) do
+			local has = id == -1 or id == weapon() or yes(PlayerHasWeapon, id)
+			if has and id ~= -1 then k[id] = k[id] or 1 end
+			if not has and counted(id) then k[id] = nil end -- used up: the game keeps these itself
+			if has or k[id] then table.insert(list[g], id) end
+		end
 	end
 	return list
 end
@@ -31,15 +53,19 @@ local function chosen(g) local l = W.have[g] return l[math.min(W.pick[g] or 1, t
 local function equip(id)
 	local was = weapon()
 	if id == nil or id == was then return end
+	note()
 	if id == -1 then try(PedSetWeapon, gPlayer, -1, 0)
-	else try(PedSetWeapon, gPlayer, id, math.max(1, math.floor(num(PedGetAmmoCount, gPlayer, id) or 1))) end
+	else
+		local n = yes(PlayerHasWeapon, id) and num(PedGetAmmoCount, gPlayer, id) or kept()[id] or 1
+		try(PedSetWeapon, gPlayer, id, math.max(1, math.floor(n)))
+	end
 	W.last = was
 end
 function WHEEL.open() return W.open ~= nil end
 local function close(take)
 	if not W.open then return end
 	local id = take and chosen(W.at)
-	W.open = nil
+	W.open, W.aimed = nil, nil
 	if not gMenuOpen and not PHOTO.on() then PlayerSetControl(1) end
 	if id then equip(id) try(SoundPlay2D, "ButtonUp") end
 end
@@ -47,20 +73,25 @@ local function stick(id) return num(GetStickValue, id, 0) or 0 end -- left and u
 function WHEEL.update(now, can)
 	can = can and S.wheel
 	local hold = BM.down(LEFT)
+	if W.wait then -- taken with Cross or the stick: nothing more until D-pad left is let go
+		if not hold or not can then W.wait = nil end
+		return
+	end
 	if W.open and (not can or not hold) then close(can) W.t = nil return end
 	if not can then W.t = nil return end
+	if not W.open and (not W.noted or now - W.noted > 500) then W.noted = now note() end
 	if hold then
-		if not W.t or now < W.t then W.t, W.circle = now, BM.down(CIRCLE) end
+		if not W.t or now < W.t then W.t, W.circle = now, BM.down(CIRCLE) or BM.down(L1) or BM.down(R1) end
 		if not W.open and now - W.t > OPEN_MS then
 			W.have = owned()
 			W.at = slotOf(weapon())
 			for i, id in ipairs(W.have[W.at]) do if id == weapon() then W.pick[W.at] = i end end
-			W.open, W.mx, W.my = true, 0, 0
+			W.open, W.mx, W.my, W.cross = true, 0, 0, BM.down(CROSS)
 			PlayerSetControl(0)
 		end
 	elseif W.t then -- a quick tap: the weapon before
 		W.t = nil
-		if W.last and (W.last == -1 or yes(PlayerHasWeapon, W.last)) then
+		if W.last and (W.last == -1 or yes(PlayerHasWeapon, W.last) or kept()[W.last]) then
 			local id = W.last
 			equip(id)
 			UI.toast(WHEEL.NAMES[id] or "Weapon")
@@ -78,14 +109,26 @@ function WHEEL.update(now, can)
 			if d > 12 then x, y = W.mx / 40, W.my / 40 x, y = x * 2, y * 2 end
 		end
 	end
-	if x * x + y * y > 0.3 then
+	local r = x * x + y * y
+	if r > 0.3 then
 		local a = math.atan2(x, y) / (2 * math.pi) * 8 -- 0 at the top, going clockwise
 		W.at = math.mod(math.floor(a + 0.5) + 8, 8) + 1
 	end
-	local c = BM.down(CIRCLE)
+	-- the right stick: pointed at a slot and let go takes what is chosen there
+	local rs = stick(18) * stick(18) + stick(19) * stick(19)
+	if rs > 0.4 then W.aimed = true elseif W.aimed and rs < 0.05 then close(true) W.t, W.wait = nil, true return end
+	local cr = BM.down(CROSS)
+	if cr and not W.cross then close(true) W.t, W.wait = nil, true return end
+	W.cross = cr
+	-- through the weapons of one slot: Circle or R1 forward, L1 back
+	local fw, bk = BM.down(CIRCLE) or BM.down(R1), BM.down(L1)
+	local c = fw or bk
 	if c and not W.circle then
-		local n = table.getn(W.have[W.at])
-		if n > 1 then W.pick[W.at] = math.mod(math.min(W.pick[W.at] or 1, n), n) + 1 try(SoundPlay2D, "ButtonDown") end
+		local n, i = table.getn(W.have[W.at]), math.min(W.pick[W.at] or 1, table.getn(W.have[W.at]))
+		if n > 1 then
+			if bk then i = i - 1 if i < 1 then i = n end else i = math.mod(i, n) + 1 end
+			W.pick[W.at] = i try(SoundPlay2D, "ButtonDown")
+		end
 	end
 	W.circle = c
 end
@@ -112,6 +155,7 @@ function WHEEL.draw()
 	end
 	local id, n = chosen(W.at), table.getn(W.have[W.at])
 	UI.text(id and WHEEL.NAMES[id] or "Nothing", 0.5, 0.455, 1.1, "C", 255, 255, 255, 255, 0.15)
-	if n > 1 then UI.text(UI.btn("circle") .. ": " .. math.min(W.pick[W.at] or 1, n) .. " of " .. n, 0.5, 0.5, 0.8, "C", ar, ag, ab, 255, 0.15)
+	if n > 1 then UI.text(UI.btn("circle") .. ", " .. UI.btn("l1r1") .. ": " .. math.min(W.pick[W.at] or 1, n) .. " of " .. n, 0.5, 0.5, 0.8, "C", ar, ag, ab, 255, 0.15)
 	else UI.text(UI.btn("look"), 0.5, 0.5, 0.8, "C", 160, 168, 180, 255, 0.15) end
+	UI.text(UI.btn("cross") .. ": take", 0.5, 0.535, 0.75, "C", 160, 168, 180, 255, 0.15)
 end

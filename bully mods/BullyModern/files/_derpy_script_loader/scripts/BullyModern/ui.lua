@@ -51,7 +51,7 @@ end
 local NAMES = {square = {"Square", "X", "Left Shift"}, triangle = {"Triangle", "Y", "R"}, circle = {"Circle", "B", "Space"}, cross = {"X", "A", "Left Alt"},
 	guard = {"R1", "RB", "Left mouse"}, lock = {"L2", "LT", "Right mouse"}, up = {"D-pad Up", "D-pad Up", "Up arrow"}, down = {"D-pad Down", "D-pad Down", "Down arrow"},
 	left = {"D-pad Left", "D-pad Left", "Left arrow"}, leftright = {"D-pad left / right", "D-pad left / right", "Left / right arrow"}, look = {"Right stick", "Right stick", "Mouse"},
-	stick = {"Stick", "Stick", "Direction"}}
+	stick = {"Stick", "Stick", "Direction"}, l1r1 = {"L1 / R1", "LB / RB", "Q / E"}}
 function UI.btn(what)
 	local n = NAMES[what]
 	if not BM.usingPad() then return n[3] elseif S.button_icons == "Xbox" then return n[2] end
