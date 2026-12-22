@@ -10,6 +10,9 @@
 - **Weapon wheel fixed:** it keeps every weapon Jimmy has had, also the bats and planks the game drops when he takes something else, and hands them back. Cross (Left Alt), or letting go of the right stick over a slot, takes the weapon; Circle, L1 and R1 (Space, Q, E) go through the weapons in one slot. Weapons with ammo leave the wheel once they are used up.
 - **Rock Lee with his own movements:** his combo and its three branches, the dash kicks and the six hits in the air can play his animations from Naruto Storm Generations, if they have been converted from your own copy of that game. None come with the mod; without them he uses the moves above.
 - **Kazuya, Jin, Heihachi, Paul and King with their own movements:** 78 blows of their strings and their launchers can play their animations from Tekken 6, if they have been converted from your own copy of that game. None come with the mod; without them they use the moves above.
+- **Captain Falcon, Mario and Rock Lee use their own animations in their strings too:** Falcon's jab, jab, knee, forward tilt, down smash and Raptor Boost as the launcher; Mario's three jabs, down smash and up smash as the launcher; Lee's rising kick as the launcher. Before, the strings had the plain punches.
+- **Fixed, presses lost when you press fast:** a press during a long blow was forgotten after half a second. It now waits until that blow is over, so a quickly pressed string comes out whole.
+- **The game's round radar stays away indoors too** with the modern HUD (it covered the clock and the money in the dorm). In missions and with the street map switched off it is the game's again.
 - **Fixed, a crash after many new moves in one session:** the game keeps at most 50 action files on a character. Every imported fighter now uses one file for all his moves.
 
 Tested against a mock of the game only, not yet in the real game.

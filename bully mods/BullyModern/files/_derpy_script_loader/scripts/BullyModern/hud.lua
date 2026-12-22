@@ -43,7 +43,7 @@ local function test(hide)
 	end
 	show(id, false)
 end
-local function ownMap() return S.hud_style == "Hidden" or S.wp_minimap ~= "Off" and AreaGetVisible() == 0 end -- otherwise the game's radar stays
+local function ownMap() return S.hud_style == "Hidden" or S.wp_minimap ~= "Off" end -- indoors too: the radar sat on top of the clock and money there. Off keeps the game's radar
 local function meters(hide)
 	test(hide)
 	if not hide then
