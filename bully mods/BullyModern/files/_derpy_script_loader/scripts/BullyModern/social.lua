@@ -28,6 +28,7 @@ function SOCIAL.steady(p) return LIFE.data().steady == p[1] end
 function SOCIAL.like(p) return SOCIAL.steady(p) and 100 or entry(p).like end -- always, whatever happens in the story
 function SOCIAL.status(p)
 	if SOCIAL.steady(p) then return "Going steady" end
+	if CIRCLE and CIRCLE.rival(p) then return "Rival" end
 	for _, s in ipairs(STEPS) do if SOCIAL.like(p) >= s[1] then return s[2] end end
 end
 function SOCIAL.bonus() if LIFE.data().steady then return 1.1 end return 1 end
@@ -35,6 +36,7 @@ local function change(p, n)
 	if SOCIAL.steady(p) then return end
 	local e, before = entry(p), SOCIAL.status(p)
 	if n > 0 then n = n * (1 + 0.25 * LIFE.perk("charm")) end
+	if n > 0 and CIRCLE then n = n * CIRCLE.warmth(p) end -- a clique that likes Jimmy makes friends quicker
 	e.like = math.max(0, math.min(100, e.like + n))
 	if SOCIAL.status(p) ~= before and n > 0 then UI.toast(p[2] .. ": " .. SOCIAL.status(p), "You get on better and better", "gold") end
 end
@@ -51,7 +53,16 @@ local function today(p, what)
 end
 SOCIAL.today = today
 function SOCIAL.did(p, what) local e = entry(p) return e.day == LIFE.data().day and e.did and e.did[what] end
+-- not now: a rival, or somebody in class or out with their own friends (circle.lua); true when said so
+local function busy(p, invited)
+	if not CIRCLE then return false end
+	local no = CIRCLE.refuse(p) or not invited and CIRCLE.away(p)
+	if no then UI.toast(p[2], no, CIRCLE.rival(p) and "bad" or "phone") return true end
+	return false
+end
+SOCIAL.busy = busy
 function SOCIAL.text(p) -- the answer comes a little later (phone.lua)
+	if CIRCLE and CIRCLE.rival(p) then busy(p) return end
 	if not today(p, "text") then notify(p[2] .. " hasn't answered yet. Try tomorrow.") return end
 	change(p, 2)
 	notify("Message sent")
@@ -113,6 +124,7 @@ local function canMeet()
 	return true
 end
 function SOCIAL.help(p)
+	if busy(p) then return end
 	if entry(p).like < 30 then UI.toast(p[2], "Why would I help you?", "phone") return end
 	if not canMeet() then return end
 	if not today(p, "help") then notify(p[2] .. " already helped you today") return end
@@ -142,6 +154,7 @@ local function endOuting(text, good)
 		if o.place[1] == o.p[5] then n = n + 5 end
 		if o.invited then n = n + 4 end
 		change(o.p, n)
+		if CIRCLE then CIRCLE.outing(o.p) end
 		LIFE.count("outings")
 		LIFE.earn(o.mode and 250 or 100)
 		local ok, max = try(PedGetMaxHealth, gPlayer)
@@ -161,11 +174,12 @@ local function heading(o, l) -- the next place
 	WP.set(o.label, l[2], l[3], l[4], 0)
 end
 function SOCIAL.goOut(p, place, invited, mode, more) -- mode: "stay", "day" with more places, "race" (together.lua)
+	if busy(p, invited) then return end
 	if entry(p).like < 10 and not invited then UI.toast(p[2], "I hardly know you.", "phone") return end
 	if not canMeet() then return end
 	local e = entry(p)
 	if mode and mode ~= "stay" and SOCIAL.did(p, mode) then notify("Tomorrow again with " .. p[2]) return end
-	if not invited and e.day == LIFE.data().day and e.did and e.did.out then notify("You already went out with " .. p[2] .. " today") return end
+	if not invited and not SOCIAL.steady(p) and e.day == LIFE.data().day and e.did and e.did.out then notify("You already went out with " .. p[2] .. " today") return end
 	closeMenu()
 	CreateThread(function()
 		STREET.dismiss(true)
@@ -275,7 +289,7 @@ local function invites(now)
 	T.nextInv = now + math.random(360000, 720000)
 	local may = {}
 	for _, p in ipairs(SOCIAL.PEOPLE) do
-		if entry(p).like >= 20 and not SOCIAL.did(p, "out") then table.insert(may, p) if SOCIAL.steady(p) then table.insert(may, p) table.insert(may, p) end end
+		if entry(p).like >= 20 and not SOCIAL.did(p, "out") and not (CIRCLE and (CIRCLE.rival(p) or CIRCLE.away(p))) then table.insert(may, p) if SOCIAL.steady(p) then table.insert(may, p) table.insert(may, p) end end
 	end
 	if table.getn(may) == 0 then return end
 	local p = may[math.random(table.getn(may))]
@@ -300,6 +314,7 @@ local function quarrels(now)
 						T.hits[p[1]] = now + 60000
 						if SOCIAL.steady(p) then UI.toast(p[2], "Careful! It's me!", "phone")
 						elseif entry(p).like > 5 then change(p, -12) UI.toast(p[2], "What was THAT for?!", "bad") end
+						if CIRCLE and not SOCIAL.steady(p) then CIRCLE.hit(p) end
 					end
 				end
 			end

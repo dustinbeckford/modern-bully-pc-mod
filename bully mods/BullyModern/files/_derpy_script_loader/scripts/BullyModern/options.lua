@@ -263,6 +263,7 @@ for k, d in pairs({
 	["Directions"] = "The next turn, written under the small map.",
 	["Guide to objectives"] = "Shows the way to the marker of the mission by itself.",
 	["Horn (L3 or H)"] = "In a car, click the left stick or press H to honk. It is the car's own horn, the one its drivers use.",
+	["Rivals pick fights"] = "A friend you keep hitting becomes a rival: no texts, no outings, taunts, and sometimes a fight when you meet. A present that brings the friendship back up makes peace.",
 	["Handling"] = "Modern: cars have the weight to turn and the brakes of a road car, so they no longer spin on a flick or a hard stop. Classic: the game's own.",
 	["Next mission outside missions"] = "Between missions: which one can be started now and the way to its marker, or why none can.",
 	["Explain objectives"] = "Says in plain words what a mission wants from you.",

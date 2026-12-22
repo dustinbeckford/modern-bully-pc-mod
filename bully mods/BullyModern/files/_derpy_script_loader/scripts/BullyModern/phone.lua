@@ -110,6 +110,7 @@ end
 function PHONE.call(p) -- Jimmy calls somebody
 	if C then notify("You're on the phone already") return end
 	if not BM.free() or BM.busy then notify("Not right now") return end
+	if SOCIAL.busy(p) then return end -- a rival, or in class or out with friends: no answer
 	closeMenu()
 	local c = {who = p[1], phase = "dial"}
 	if SOCIAL.today(p, "call") then

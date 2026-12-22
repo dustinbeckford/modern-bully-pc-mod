@@ -17,6 +17,10 @@
 - **Fixed, a crash after many new moves in one session:** the game keeps at most 50 action files on a character. Every imported fighter now uses one file for all his moves.
 - **Modern car handling** (Vehicles: "Handling", Modern or Classic): sedans, the taxi, the limo, the police SUV and the trucks get the weight to turn of a real car and brakes with more of the work at the front. A flick of the stick or a hard stop no longer spins them round, and a slide is harder to start. Classic is the game's own handling.
 - **A horn for cars:** click the left stick (L3), or press H on the keyboard, to honk the car's own horn, the one its drivers use. Hold it to keep honking. Switch: "Horn (L3 or H)" under Vehicles.
+- **Rivals:** a friend you keep hitting becomes a rival. Rivals don't answer texts or calls, won't go out or help, send taunts, and sometimes pick a fight when you meet. A present that brings the friendship back up makes peace. Switch: "Rivals pick fights" on the Cliques page.
+- **Cliques page** (Friends): what the Nerds, Jocks, Townies, Greasers, Preppies and Bullies think of Jimmy, from the game's own respect. Good times with one of them raise their clique a little, a clique that likes Jimmy makes friends quicker, and a friend tells you when a clique's opinion changes.
+- **Meeting friends around town:** friends greet Jimmy and stay friendly. The one he goes steady with always knows they are together when they meet in person, also when her clique is against him, and never fights him.
+- **Going steady, always there for you:** no more once-a-day limit on going out together; only class time and a short while with their own friends each day keep them busy (the menu shows "Right now"). Good-morning and good-night messages. All other contacts are busy in class too, and the townies have no school.
 
 Tested against a mock of the game only, not yet in the real game.
 

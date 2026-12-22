@@ -41,6 +41,7 @@ P.t_friends = {title = "FRIENDS", items = function()
 		table.insert(items, {label = "Jimmy's phone  >", run = function() PHONE.open() end, value = function() local n = PHONE.unread() return n > 0 and n .. " new" or "" end})
 	end
 	table.insert(items, link("People and crew", "street"))
+	table.insert(items, link("Cliques", "cliques"))
 	for n, p in ipairs(SOCIAL.PEOPLE) do
 		local who, page = p, "person" .. n
 		table.insert(items, {label = who[2] .. "  >", who = who[1], value = function() return SOCIAL.status(who) end, part = SOCIAL.like(who) / 100, run = function() push(page) end,
@@ -50,11 +51,28 @@ P.t_friends = {title = "FRIENDS", items = function()
 	end
 	return items
 end}
+P.cliques = {title = "CLIQUES", items = function()
+	local items = {}
+	for _, c in ipairs(CIRCLE.CLIQUES) do
+		local f, name = c[1], c[2]
+		table.insert(items, {label = name, value = function() return CIRCLE.band(CIRCLE.respect(f)) end, part = CIRCLE.respect(f) / 100,
+			desc = "What the " .. name .. " think of Jimmy, as the game keeps it: the story, fights and favours move it. Good times with one of them help a little.",
+			side = function()
+				local r, mine = CIRCLE.respect(f), {}
+				for _, p in ipairs(SOCIAL.PEOPLE) do if CIRCLE.cliqueOf(p) == f then table.insert(mine, p[2]) end end
+				return {{"Respect", r .. " %", r / 100}, {"Friendship grows", math.floor((0.75 + r / 200) * 100) .. " %"},
+					{"Your contacts", table.concat(mine, ", ")}}
+			end})
+	end
+	table.insert(items, BM.items.toggle("Rivals pick fights", "circle_rivals"))
+	return items
+end}
 for n, p in ipairs(SOCIAL.PEOPLE) do
 	local who, num = p, n
 	local function bar()
+		local _, away = CIRCLE.away(who)
 		return {{"Friendship", math.floor(SOCIAL.like(who)) .. " %", SOCIAL.like(who) / 100}, {"Status", SOCIAL.status(who)}, {"Likes", who[4]},
-			{"Favourite place", SOCIAL.favourite(who)[1]}}
+			{"Favourite place", SOCIAL.favourite(who)[1]}, {"Clique", CIRCLE.cliqueName(CIRCLE.cliqueOf(who))}, {"Right now", away or "Free"}}
 	end
 	P["person" .. n] = {title = string.upper(who[2]), who = who[1], items = function()
 		local items = {

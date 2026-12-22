@@ -122,7 +122,8 @@ DEFAULTS = {
 	st_key = cfgStr("st_key", "B"),
 	st_guard = cfgStr("st_guard", "Off"),         -- Off / Dodge / Parry / Both
 	st_reverse = cfgBool("st_reverse", true),     -- X turns the grabs of prefects, police and other adults around
-	st_ride = cfgBool("st_ride", true),           -- friends and the crew get into the car with Jimmy
+	st_ride = cfgBool("st_ride", true),
+	circle_rivals = cfgBool("circle_rivals", true),  -- friends Jimmy keeps hitting become rivals, who taunt him and pick fights           -- friends and the crew get into the car with Jimmy
 	st_dorm = cfgBool("st_dorm", true),           -- the rooms in the boys' dorm are open
 	st_dodge = cfgBool("st_dodge", true),         -- with that off: Cross dodges a blow that is coming
 	st_smart = cfgStr("st_smart", "Smart"),       -- Off / Smart / Hard
@@ -1180,6 +1181,7 @@ function BM.sync() -- every frame, before any of them runs
 	BM.me = gPlayer
 	BM.S.stun, BM.S.knock, BM.S.foes = S.fight_stun, S.fight_knock, S.fight_foes
 	BM.S.levels = S.fight_levels
+	BM.S.circle_rivals = S.circle_rivals
 end
 BM.sync()
 LoadScript("guide_data.lua")
@@ -1191,7 +1193,7 @@ LoadScript("lock.lua")
 LoadScript("fight.lua")
 LoadScript("street.lua")
 for _, f in ipairs({"ui.lua", "life.lua", "garage.lua", "social.lua", "activities.lua", "train.lua", "photo.lua", "race.lua", "maker.lua", "extra.lua",
-	"tekken.lua", "ninja.lua", "level.lua", "together.lua", "foe.lua", "hud.lua", "wheel.lua"}) do LoadScript(f) end
+	"tekken.lua", "ninja.lua", "level.lua", "together.lua", "circle.lua", "foe.lua", "hud.lua", "wheel.lua"}) do LoadScript(f) end
 -- the car's values in the game's handling table are set by xinput1_3.dll, which reads them from pad_settings.ini
 gTune = {row = 0, 100, 100, 100, 100, 100}
 function BM.sit()
@@ -1947,6 +1949,7 @@ function newSave()
 	PHOTO.stop()
 	GARAGE.reset()
 	SOCIAL.reset()
+	if CIRCLE then CIRCLE.reset() end
 	JOBS.reset()
 	EXTRA.newSave()
 	OPTIONS.newSave()
@@ -1957,6 +1960,7 @@ local function updateLife(now)
 	guard("options", OPTIONS.update, now)
 	guard("progress", LIFE.update, now)
 	guard("friends", SOCIAL.update, now)
+	guard("rivals and cliques", CIRCLE.update, now)
 	guard("deliveries", JOBS.update, now)
 	guard("races", EXTRA.update, now)
 	guard("fight club", CLUB.update, now)
